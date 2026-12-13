@@ -500,15 +500,48 @@
    "tier": "Ultimate",
    "subedition": 0,
    "parallel": "Standard",
+   "design": "Signature",
    "frames": [],
-   "sindri": "https://assets.nbatopshot.com/recipes/9_wnba_signature_series_ultimate/1022600234_329/1022600234_329_sindri.json",
-   "glb": "https://assets.nbatopshot.com/recipes/9_wnba_signature_series_ultimate/1022600234_329/1022600234_329-sindri.glb",
+   "sindri": "https://assets.nbatopshot.com/recipes/8_throne_room_ultimate/de61d644-3d92-4f6d-9341-724fea663465/de61d644-3d92-4f6d-9341-724fea663465_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_throne_room_ultimate/de61d644-3d92-4f6d-9341-724fea663465/de61d644-3d92-4f6d-9341-724fea663465-sindri.glb",
    "twoDigit": true,
    "example": {
-    "editionId": 18035,
-    "player": "Cotie McMahon",
-    "set": "WNBA Signature Series",
-    "team": "Washington Mystics"
+    "editionId": 15423,
+    "player": "Breanna Stewart",
+    "set": "Throne Room",
+    "team": "New York Liberty"
+   }
+  },
+  {
+   "tier": "Ultimate",
+   "subedition": 0,
+   "parallel": "Standard",
+   "design": "Holo Foil",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_rookie_ultimate_ultimate/0022600089_19/0022600089_19_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_rookie_ultimate_ultimate/0022600089_19/0022600089_19-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 17833,
+    "player": "Darryn Peterson",
+    "set": "Rookie Ultimate",
+    "team": "Utah Jazz"
+   }
+  },
+  {
+   "tier": "Ultimate",
+   "subedition": 0,
+   "parallel": "Standard",
+   "design": "Skyline",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_skyline_ultimate/0022600042_475/0022600042_475_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_skyline_ultimate/0022600042_475/0022600042_475-sindri.glb",
+   "twoDigit": false,
+   "example": {
+    "editionId": 18463,
+    "player": "LA Clippers",
+    "set": "Skyline",
+    "team": "LA Clippers"
    }
   }
  ],

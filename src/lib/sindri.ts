@@ -93,6 +93,8 @@ export interface Customizer {
   setSideLogo(on: boolean, team: { glb: string }): Promise<void>
   /** Whether this chassis has both jersey-number slots. */
   twoDigit: boolean
+  /** A design with the team logo in the number's place (Ultimate Skyline). */
+  numberless: boolean
 }
 
 // Parts pulled from other plays' .glbs (team logos, digits), loaded once each.
@@ -704,6 +706,31 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     const t = meshesOf(target), d = meshesOf(donor)
     t.forEach((m, i) => { const g = d[i] || d[0]; if (g) m.geometry = g.geometry })
   }
+  // A team's 3D logo (the meshes under its Team_Logo_Center_MODEL), in one
+  // material, scaled into a box: width by the larger of x/y, depth by z,
+  // centred on the box in x/y with its back on the box's back.
+  const fittedLogo = (src: THREE.Object3D, look: THREE.Material | THREE.Material[] | undefined, into: THREE.Box3) => {
+    const inner = new THREE.Group()
+    for (const m of meshesOf(src)) {
+      const mesh = new THREE.Mesh(m.geometry, look || m.material)
+      if (m !== src) { mesh.position.copy(m.position); mesh.quaternion.copy(m.quaternion); mesh.scale.copy(m.scale) }
+      inner.add(mesh)
+    }
+    inner.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(inner)
+    const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3())
+    const want = into.getSize(new THREE.Vector3()), at = into.getCenter(new THREE.Vector3())
+    const k = Math.max(want.x, want.y) / Math.max(size.x, size.y, 1e-4), kz = want.z / Math.max(size.z, 1e-4)
+    inner.scale.set(k, k, kz)
+    inner.position.set(at.x - mid.x * k, at.y - mid.y * k, into.min.z - box.min.z * kz)
+    return inner
+  }
+  // Base Set's side logo, in its node's space: 0.67 wide, 0.0115 deep.
+  const SIDE_BOX = new THREE.Box3(new THREE.Vector3(-0.3355, -0.3364, -0.0002), new THREE.Vector3(0.3355, 0.3364, 0.0114))
+
+  const numberLogos: THREE.Object3D[] = []
+  root.traverse(o => { if (/^Team_Logo_Side\d*_MODEL$/.test(o.name) && o.parent?.name === 'b_numberPanel') numberLogos.push(o) })
+
   // ── Glow, finishes ──────────────────────────────────────────────────────
   let teamPaints: ((k: number) => void)[] = []
   let sideSilver: THREE.MeshStandardMaterial | undefined
@@ -734,7 +761,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   }
   const applyFinish = (part: 'logo' | 'number') => {
     const nodes = part === 'logo'
-      ? [byName('Team_Logo_Center_MODEL'), byName('Builder_Center_Logo'), byName('Builder_Side_Logo')]
+      ? [byName('Team_Logo_Center_MODEL'), byName('Builder_Center_Logo'), byName('Builder_Side_Logo'), byName('Builder_Number_Logo')]
       : [byName('Number_Left_Base_MODEL'), byName('Number_Right_Base_MODEL')]
     const f = finishes[part]
     for (const n of nodes) n?.traverse(o => {
@@ -766,6 +793,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
 
   const custom: Customizer = {
     twoDigit: !!byName('Number_Left_Base_MODEL'),
+    numberless: numberLogos.length > 0,
     coverOnMesh: !!jerseyMat,
     setFront(tex) {
       overrideMat(frontMat, tex)
@@ -869,6 +897,22 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       const g = await parts(team.glb, renderer)
       const donorLogo = g.scene.getObjectByName('Team_Logo_Center_MODEL')
       if (logoNode && donorLogo) { swapGeometry(logoNode, donorLogo); logoNode.visible = true }
+      // Numberless designs (Ultimate Skyline) stand the team logo where the
+      // number goes: Team_Logo_Side<n>_MODEL on b_numberPanel. Ours goes in
+      // its place, fitted to the original, in its pearlescent material.
+      if (donorLogo) {
+        for (const n of numberLogos) {
+          n.parent?.getObjectByName('Builder_Number_Logo')?.removeFromParent()
+          const mesh = meshesOf(n)[0]
+          if (!mesh || !n.parent) continue
+          mesh.geometry.computeBoundingBox()
+          const holder = new THREE.Group()
+          holder.name = 'Builder_Number_Logo'
+          holder.position.copy(n.position); holder.quaternion.copy(n.quaternion); holder.scale.copy(n.scale)
+          holder.add(fittedLogo(donorLogo, (mesh.userData.origMat as THREE.Material) || mesh.material, mesh.geometry.boundingBox!))
+          n.parent.add(holder)
+        }
+      }
       const cols = (palette?.length ? palette : [team.primary, team.secondary].filter(Boolean) as string[]).map(h => new THREE.Color(h))
       if (!cols[0]) return
       const zone = (z: keyof Zones) => (zones?.[z] ? new THREE.Color(zones[z]!) : cols[0])
@@ -888,6 +932,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       // Lights are painted through closures taking the glow strength k, so
       // the strength slider and the pulse re-run them without a traverse.
       const paints: ((k: number) => void)[] = []
+      let frameSlot = 0
       root.traverse(o => {
         if (o instanceof THREE.PointLight && /TeamColour/i.test(o.parent?.name || '')) o.color.copy(E.c)
         if (!(o instanceof THREE.Mesh)) return
@@ -901,6 +946,13 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
             paints.push(k => m.color.copy(E.hdr).multiplyScalar((m.userData.base as number) * k))
           }
           if (m instanceof THREE.MeshStandardMaterial && /CAGE_LIT/i.test(m.name)) paints.push(k => m.emissive.copy(E.hdr).multiplyScalar(k / 4.5))
+          // Club Collection's frame (NBA_FRAME_BASE99): two materials carrying
+          // the donor team's two colours as a tint. Lead, then the second.
+          const fu = (m as THREE.ShaderMaterial).uniforms
+          if (/FRAME_BASE99/i.test(m.name) && fu?.tint) {
+            m.userData.frameSlot ??= frameSlot++
+            fu.tint.value.copy(m.userData.frameSlot ? second : cols[0])
+          }
           // Court.
           if (m instanceof THREE.MeshStandardMaterial && /COURT/i.test(m.name)) { m.color.copy(C); m.emissive.copy(C) }
           // Logo: pearlescent reflections split across the logo colour and the team's second.
@@ -1035,12 +1087,13 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       const src = g.scene.getObjectByName('Team_Logo_Center_MODEL')
       if (!src || req !== sideReq) return
       // Lay the team's 3D logo flat where Base Set seats its side logo: under
-      // b_logoPanel, turned onto the cover face, 0.67 wide and 0.0115 deep,
-      // its back on the panel. It takes the chassis's own logo material, so
+      // b_logoPanel, turned onto the cover face, in SIDE_BOX. It takes the chassis's own logo material, so
       // Rare reads gold and Legendary pearlescent, like the sets that ship one.
       // Common's graphite (Base Set's side material too) all but vanishes on
       // the dark fabric: there it takes a satin silver.
-      let look = meshesOf(byName('Team_Logo_Center_MODEL'))[0]?.material || meshesOf(byName('Ball'))[0]?.material
+      // The center's own material, not a finish already laid over it.
+      const own = (m?: THREE.Mesh) => (m?.userData.origMat as THREE.Material | undefined) || m?.material
+      let look = own(meshesOf(byName('Team_Logo_Center_MODEL'))[0]) || own(meshesOf(byName('Ball'))[0])
       const nameOf = (m: unknown) => (Array.isArray(m) ? m[0]?.name : (m as THREE.Material | undefined)?.name) || ''
       if (/GRAPHITE/i.test(nameOf(look))) {
         if (!sideSilver) {
@@ -1050,18 +1103,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
         }
         look = sideSilver
       }
-      const inner = new THREE.Group()
-      for (const m of meshesOf(src)) {
-        const mesh = new THREE.Mesh(m.geometry, look || m.material)
-        if (m !== src) { mesh.position.copy(m.position); mesh.quaternion.copy(m.quaternion); mesh.scale.copy(m.scale) }
-        inner.add(mesh)
-      }
-      inner.updateMatrixWorld(true)
-      const box = new THREE.Box3().setFromObject(inner)
-      const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3())
-      const k = 0.671 / Math.max(size.x, size.y, 1e-4), kz = 0.0115 / Math.max(size.z, 1e-4)
-      inner.scale.set(k, k, kz)
-      inner.position.set(-mid.x * k, -mid.y * k, -box.min.z * kz)
+      const inner = fittedLogo(src, look, SIDE_BOX)
       const holder = new THREE.Group()
       holder.name = 'Builder_Side_Logo'
       holder.position.set(0.04, 0, 0)

@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5190",
     "data:editions": "python3 scripts/export_editions.py",
-    "data:parts": "python3 scripts/build_builder.py && python3 scripts/build_team_colours.py"
+    "data:parts": "python3 scripts/build_builder.py && python3 scripts/build_designs.py && python3 scripts/build_team_colours.py"
   },
   "dependencies": {
     "react": "^19.2.8",

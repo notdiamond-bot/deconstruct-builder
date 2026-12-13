@@ -15,6 +15,8 @@ import { Viewer3D, type Loaded, type ViewerHandle } from './Viewer3D'
 
 interface Donor {
   tier: string; subedition: number; parallel: string; frames: string[]
+  /** Distinct builds of one tier × parallel (Ultimate: Signature, Holo Foil, Skyline). */
+  design?: string
   sindri: string; glb: string; twoDigit: boolean
 }
 interface Team { name: string; abbr: string; league: string; glb: string; primary: string | null; secondary: string | null; logoImage: string | null; colours?: string[] }
@@ -23,7 +25,7 @@ interface BuilderData { donors: Donor[]; teams: Team[]; digits: Record<string, s
 const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 // Every setting but the image rides in the URL, so a build is a link.
 const DEFAULTS = {
-  tier: 'Rare', sub: '20', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Your Name', number: '23',
+  tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Your Name', number: '23',
   lead: '',
   backdrop: 'galactic', bright: '1', sig: '', sigfont: 'dafoe',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
@@ -88,7 +90,11 @@ export default function Builder() {
   }, [cfg])
 
   const parallels = useMemo(() => (data?.donors || []).filter(d => d.tier === cfg.tier), [data, cfg.tier])
-  const donor = parallels.find(d => String(d.subedition) === cfg.sub) || parallels.find(d => d.subedition === 0) || parallels[0]
+  const sameSub = (sub: string) => parallels.filter(d => String(d.subedition) === sub)
+  const builds = sameSub(cfg.sub).length ? sameSub(cfg.sub) : sameSub('0').length ? sameSub('0') : parallels.slice(0, 1)
+  const donor = builds.find(d => d.design === cfg.design) || builds[0]
+  // One entry per parallel in the list; designs are picked separately.
+  const parallelList = parallels.filter((d, i) => parallels.findIndex(e => e.subedition === d.subedition) === i)
   const team = data?.teams.find(t => t.name === cfg.team) || data?.teams[0]
   // The team's colours with the one you picked first: it leads the LEDs,
   // glows and cover; the rest mix in.
@@ -126,7 +132,7 @@ export default function Builder() {
     s.clearVideo()
     s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
-      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh),
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh),
     ])
     const ramp = foilRamp(L.foil.kind, L.palette)
     preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
@@ -197,7 +203,7 @@ export default function Builder() {
     let live = true, raf = 0
     const timer = setTimeout(() => {
       const lit = Number(cfg.coverlit) || 1
-      ledBoard(palette, cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh).then(b => {
+      ledBoard(palette, cfg.side === '1' ? '' : cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh).then(b => {
         if (!live) { b.dispose(); return }
         scene.custom.setCover(b.texture, coverGain(lit))
         boardRef.current?.dispose()
@@ -210,7 +216,7 @@ export default function Builder() {
     }, 150)
     return () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, paletteKey, cfg.cover, cfg.led, cfg.coverlit])
+  }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit])
 
   useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, sigVersion])
   useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [])
@@ -278,15 +284,22 @@ export default function Builder() {
             <label>Tier
               <div className="seg tiers">
                 {TIERS.filter(t => data?.donors.some(d => d.tier === t)).map(t => (
-                  <button key={t} type="button" aria-pressed={cfg.tier === t} onClick={() => setCfg(c => ({ ...c, tier: t, sub: '0' }))}>{t}</button>
+                  <button key={t} type="button" aria-pressed={cfg.tier === t} onClick={() => setCfg(c => ({ ...c, tier: t, sub: '0', design: '' }))}>{t}</button>
                 ))}
               </div>
             </label>
             <label>Parallel (Tier-Specific)
               <select value={donor ? String(donor.subedition) : ''} onChange={e => set('sub', e.target.value)}>
-                {parallels.map(d => <option key={d.subedition} value={d.subedition}>{d.parallel}</option>)}
+                {parallelList.map(d => <option key={d.subedition} value={d.subedition}>{d.parallel}</option>)}
               </select>
             </label>
+            {builds.length > 1 && (
+              <label>Design
+                <div className="seg">
+                  {builds.map(d => <button key={d.design} type="button" aria-pressed={donor === d} onClick={() => set('design', d.design || '')}>{d.design}</button>)}
+                </div>
+              </label>
+            )}
           </Section>
 
           <Section title="Front Image" step={2}>
@@ -312,7 +325,8 @@ export default function Builder() {
               <label>Name<input value={cfg.name} onChange={e => onPlayer('name', e.target.value)} maxLength={22} /></label>
               <label>Jersey Number<input value={cfg.number} onChange={e => onNumber('number', e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" /></label>
             </div>
-            {scene && !scene.custom.twoDigit && cfg.number.length > 1 && <p className="hint">This chassis has one number slot; it shows the last digit.</p>}
+            {scene?.custom.numberless ? <p className="hint">This design shows the team logo in place of the number.</p>
+              : scene && !scene.custom.twoDigit && cfg.number.length > 1 && <p className="hint">This chassis has one number slot; it shows the last digit.</p>}
             <label>Team
               <select value={team?.name || ''} onChange={e => setCfg(c => ({ ...c, team: e.target.value, colour: '0', lead: '' }))}>
                 <optgroup label="NBA">{nba.map(t => <option key={t.name} value={t.name}>{t.name}</option>)}</optgroup>
@@ -333,7 +347,6 @@ export default function Builder() {
                 <button type="button" aria-pressed={cfg.side === '1'} onClick={() => onCover('side', '1')}>On</button>
               </div>
             </label>
-            {cfg.side === '1' && cfg.cover && <p className="hint">The logo sits over the cover text. Clear the text for a clean logo.</p>}
           </Section>
 
           <Section title="Signature" step={4} closed>
@@ -350,7 +363,8 @@ export default function Builder() {
           </Section>
 
           <Section title="Set Cover" step={5} closed>
-            <label>Cover Text<input value={cfg.cover} onChange={e => onCover('cover', e.target.value.toUpperCase())} maxLength={18} /></label>
+            <label>Cover Text<input value={cfg.cover} onChange={e => onCover('cover', e.target.value.toUpperCase())} maxLength={18} disabled={cfg.side === '1'} /></label>
+            {cfg.side === '1' && <p className="hint">Hidden while the side logo is on.</p>}
             <label>Animation
               <div className="seg">
                 {LED_STYLES.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.led === v} onClick={() => onCover('led', v)}>{l}</button>)}
