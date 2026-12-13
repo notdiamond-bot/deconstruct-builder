@@ -1,0 +1,608 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type * as THREE from 'three'
+import { buildSindriScene, fetchSindriAt, type Finish, type InteractiveScene, type Zones } from '../lib/sindri'
+import { blankPanel, coverGain, foilRamp, frontTexture, hasCutout, ledBoard, loadImage, playerPanel, SIG_FONTS, type Backdrop, type FoilKind, type LedBoard, type LedStyle, type SigFont } from '../lib/panels'
+import type { MomentScene } from '../lib/types'
+import { Viewer3D, type Loaded, type ViewerHandle } from './Viewer3D'
+
+// Build your own 3D moment. A real Top Shot model is the chassis: tier and
+// parallel pick which one (its frame, cage, glows and finish). Your settings
+// are swapped onto it live through scene.custom (Customizer in sindri.ts).
+// Parts come from public/data/builder.json (scripts/build_builder.py) and
+// stream from Top Shot's CDN; your image stays in the browser.
+//
+// Rule one: nothing from the donor moment shows unless a setting says so.
+
+interface Donor {
+  tier: string; subedition: number; parallel: string; frames: string[]
+  sindri: string; glb: string; twoDigit: boolean
+}
+interface Team { name: string; abbr: string; league: string; glb: string; primary: string | null; secondary: string | null; logoImage: string | null; colours?: string[] }
+interface BuilderData { donors: Donor[]; teams: Team[]; digits: Record<string, string> }
+
+const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
+// Every setting but the image rides in the URL, so a build is a link.
+const DEFAULTS = {
+  tier: 'Rare', sub: '21', team: 'New York Knicks', colour: '0', center: 'logo', name: 'Your Name', number: '23',
+  lead: '',
+  backdrop: 'galactic', bright: '1', sig: '', sigfont: 'dafoe',
+  cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
+  edges: '', numcol: '', court: '', logocol: '',
+  glow: '1', pulse: '0',
+  foil: 'off', foilamt: '0.6', foilspeed: '1',
+  logofin: 'original', numfin: 'original', logotint: 'ffc35a', numtint: 'ffc35a',
+  bg: '05060a',
+}
+type Key = keyof typeof DEFAULTS
+type Cfg = Record<Key, string> & { front: string }
+const KEYS = Object.keys(DEFAULTS) as Key[]
+// Shown on the front until you add your own, so no donor player appears.
+const FRONT = '/builder/front.jpg'
+// The glass prints a panel per face. The name goes on the front (Player) and
+// on Idle (remapped in sindri.ts); the rest are cleared so nothing sits over
+// the number and nothing from the donor (score, category, legal) shows.
+const CLEAR_FACES = ['Jersey', 'None', 'Score', 'Category', 'Legal']
+
+const LED_STYLES: [LedStyle, string][] = [['static', 'Static'], ['flow', 'Flow'], ['pulse', 'Pulse'], ['sparkle', 'Sparkle'], ['ticker', 'Ticker']]
+const FOILS: [FoilKind, string][] = [['off', 'Off'], ['rainbow', 'Rainbow'], ['gold', 'Gold'], ['chrome', 'Chrome'], ['galactic', 'Galactic'], ['team', 'Team']]
+const FINISHES: [Finish, string][] = [['original', 'Original'], ['gold', 'Gold'], ['chrome', 'Chrome'], ['team', 'Team'], ['custom', 'Custom']]
+const BACKDROPS: [Backdrop, string][] = [['galactic', 'Galactic'], ['spotlight', 'Spotlight'], ['wash', 'Team Wash'], ['none', 'None']]
+const STILLS = [['idle', 'Front'], ['player', 'Player'], ['score', 'Cover'], ['jersey', 'Logo'], ['nft', 'Number']] as const
+const BACKGROUNDS = ['05060a', '000000', '10141f', '1b1030', '0d2018', 'f2f2f0']
+
+function fromQuery(q: string): Cfg {
+  const p = new URLSearchParams(q)
+  const c = { ...DEFAULTS, front: '' } as Cfg
+  for (const k of KEYS) { const v = p.get(k); if (v !== null) c[k] = v }
+  return c
+}
+const hex = (v: string) => (v ? `#${v.replace('#', '')}` : null)
+
+let dataP: Promise<BuilderData> | null = null
+
+export default function Builder() {
+  const [data, setData] = useState<BuilderData | null>(null)
+  const [cfg, setCfg] = useState<Cfg>(() => fromQuery(location.search))
+  const [scene, setScene] = useState<InteractiveScene | null>(null)
+  const [busy, setBusy] = useState('')
+  const [transparent, setTransparent] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const viewer = useRef<ViewerHandle>(null)
+  const set = (k: Key | 'front', v: string) => setCfg(c => ({ ...c, [k]: v }))
+  // Editing a face brings it into view: front image, name and signature on
+  // the Player face, the cover on Score, the number on Serial, the logo on Jersey.
+  const show = (id: string) => viewer.current?.show(id)
+  const setOn = (id: string) => (k: Key | 'front', v: string) => { set(k, v); show(id) }
+  const onPlayer = setOn('player'), onCover = setOn('score'), onNumber = setOn('nft'), onLogo = setOn('jersey')
+
+  useEffect(() => {
+    dataP ??= fetch('/data/builder.json', { cache: 'no-cache' }).then(r => r.json())
+    dataP.then(setData).catch(() => setData({ donors: [], teams: [], digits: {} }))
+  }, [])
+
+  useEffect(() => {
+    const p = new URLSearchParams()
+    for (const k of KEYS) if (cfg[k] !== DEFAULTS[k]) p.set(k, cfg[k])
+    const next = `${location.pathname}${p.toString() ? `?${p}` : ''}`
+    if (location.pathname + location.search !== next) history.replaceState(null, '', next)
+  }, [cfg])
+
+  const parallels = useMemo(() => (data?.donors || []).filter(d => d.tier === cfg.tier), [data, cfg.tier])
+  const donor = parallels.find(d => String(d.subedition) === cfg.sub) || parallels.find(d => d.subedition === 0) || parallels[0]
+  const team = data?.teams.find(t => t.name === cfg.team) || data?.teams[0]
+  // The team's colours with the one you picked first: it leads the LEDs,
+  // glows and cover; the rest mix in.
+  const colours = team?.colours?.length ? team.colours : [team?.primary, team?.secondary].filter(Boolean) as string[]
+  const leadIdx = Math.min(Number(cfg.colour) || 0, Math.max(0, colours.length - 1))
+  // A picked lead colour goes first; the team's colours mix in behind it.
+  const customLead = hex(cfg.lead)
+  const palette = useMemo(() => (customLead
+    ? [customLead, ...colours]
+    : [colours[leadIdx], ...colours.filter((_, i) => i !== leadIdx)]).filter(Boolean), [colours, leadIdx, customLead])
+  const paletteKey = palette.join(',')
+  const lead = palette[0] || '#ffffff'
+  const zones: Zones = useMemo(() => ({ edges: hex(cfg.edges), number: hex(cfg.numcol), court: hex(cfg.court), logo: hex(cfg.logocol) }), [cfg.edges, cfg.numcol, cfg.court, cfg.logocol])
+  const zonesKey = JSON.stringify(zones)
+  const glow = Number(cfg.glow) || 0
+  const foil = { kind: cfg.foil as FoilKind, amount: Number(cfg.foilamt), speed: Number(cfg.foilspeed) }
+
+  // ── Dress a chassis before it's shown ────────────────────────────────────
+  // The viewer adds the scene to the stage only once `load` resolves, so
+  // everything is applied here first and the donor's player, art and logo
+  // never flash up. The effects below then keep it in step with edits.
+  // A drawn signature stays on the device, like the image.
+  const [sigImage, setSigImage] = useState<HTMLCanvasElement | null>(null)
+  const [sigVersion, setSigVersion] = useState(0)
+  const latest = useRef({ cfg, team, palette, data, zones, glow, foil, lead, sigImage })
+  latest.current = { cfg, team, palette, data, zones, glow, foil, lead, sigImage }
+  const preTex = useRef<{ dispose(): void }[]>([])
+  const load = useCallback(async (renderer: THREE.WebGLRenderer): Promise<Loaded> => {
+    const doc = donor && await fetchSindriAt(donor.sindri)
+    if (!doc) throw new Error('no donor')
+    const m = await buildSindriScene(doc, renderer)
+    const L = latest.current, c = L.cfg
+    for (const t of preTex.current) t.dispose()
+    const s = m.custom
+    s.clearVideo()
+    s.setIdleGlassFace('Player')
+    const [name, blank, front, board] = await Promise.all([
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.cover, c.led as LedStyle, Number(c.coverlit) || 1),
+    ])
+    const ramp = foilRamp(L.foil.kind, L.palette)
+    preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
+    s.setGlassFace('Player', name)
+    for (const f of CLEAR_FACES) s.setGlassFace(f, blank)
+    s.setFacePanel(blank)
+    s.setFront(front)
+    s.setCover(board.texture, coverGain(Number(c.coverlit) || 1))
+    s.setFoil({ ramp, amount: L.foil.kind === 'off' ? 0 : L.foil.amount, speed: L.foil.speed })
+    s.setGlow(L.glow, c.pulse === '1')
+    s.setFinish('logo', c.logofin as Finish, finishTint(c.logofin, c.logotint, L.lead))
+    s.setFinish('number', c.numfin as Finish, finishTint(c.numfin, c.numtint, L.lead))
+    await Promise.all([
+      L.team && s.setTeam(L.team, L.palette, L.zones),
+      L.data && s.setNumber(c.number, L.data.digits),
+      L.team && s.ballCenter && s.setCenterLogo(c.center !== 'ball', L.team),
+    ].map(p => (p ? p.catch(() => {}) : null)))
+    return { scene: m, kind: 'sindri' }
+  }, [donor])
+  const onScene = useCallback((m: MomentScene | null) => setScene(m && 'custom' in m ? (m as InteractiveScene) : null), [])
+
+  // ── Keep the live scene in step ──────────────────────────────────────────
+  useEffect(() => {
+    if (!scene || !team) return
+    setBusy('Fitting the team logo…')
+    scene.custom.setTeam(team, palette, zones).catch(() => {}).finally(() => setBusy(''))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, team, paletteKey, zonesKey])
+
+  useEffect(() => {
+    if (!scene || !data) return
+    scene.custom.setNumber(cfg.number, data.digits).catch(() => {})
+  }, [scene, data, cfg.number])
+
+  useEffect(() => {
+    if (!scene || !team || !scene.custom.ballCenter) return
+    scene.custom.setCenterLogo(cfg.center !== 'ball', team).catch(() => {})
+  }, [scene, team, cfg.center])
+
+  useEffect(() => { scene?.custom.setGlow(glow, cfg.pulse === '1') }, [scene, glow, cfg.pulse])
+
+  useEffect(() => {
+    if (!scene) return
+    scene.custom.setFinish('logo', cfg.logofin as Finish, finishTint(cfg.logofin, cfg.logotint, lead))
+    scene.custom.setFinish('number', cfg.numfin as Finish, finishTint(cfg.numfin, cfg.numtint, lead))
+  }, [scene, cfg.logofin, cfg.numfin, cfg.logotint, cfg.numtint, lead, team])
+
+  const rampRef = useRef<THREE.Texture | null>(null)
+  useEffect(() => {
+    if (!scene) return
+    const ramp = foilRamp(foil.kind, palette)
+    scene.custom.setFoil({ ramp, amount: foil.kind === 'off' ? 0 : foil.amount, speed: foil.speed })
+    rampRef.current?.dispose()
+    rampRef.current = ramp
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, cfg.foil, cfg.foilamt, cfg.foilspeed, paletteKey])
+
+  // The LED cover: rebuilt when its inputs change, ticked every frame when animated.
+  const boardRef = useRef<LedBoard | null>(null)
+  useEffect(() => {
+    if (!scene) return
+    let live = true, raf = 0
+    const timer = setTimeout(() => {
+      const lit = Number(cfg.coverlit) || 1
+      ledBoard(palette, cfg.cover, cfg.led as LedStyle, lit).then(b => {
+        if (!live) { b.dispose(); return }
+        scene.custom.setCover(b.texture, coverGain(lit))
+        boardRef.current?.dispose()
+        boardRef.current = b
+        if (b.animated) {
+          const loop = () => { b.tick(performance.now() / 1000); raf = requestAnimationFrame(loop) }
+          loop()
+        }
+      }).catch(() => {})
+    }, 150)
+    return () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, paletteKey, cfg.cover, cfg.led, cfg.coverlit])
+
+  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, sigVersion])
+  useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [])
+  const [cutout, setCutout] = useState(false)
+  useTexture(scene, () => loadImage(cfg.front || FRONT).then(im => {
+    setCutout(hasCutout(im))
+    return frontTexture(im, cfg.backdrop as Backdrop, palette, Number(cfg.bright) || 1)
+  }), (s, t) => s.custom.setFront(t), [cfg.front, cfg.backdrop, paletteKey, cfg.bright])
+
+  const pickFront = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (cfg.front) URL.revokeObjectURL(cfg.front)
+    onPlayer('front', URL.createObjectURL(f))
+  }
+  // ── Export ───────────────────────────────────────────────────────────────
+  const [exporting, setExporting] = useState('')
+  const fileBase = () => `${(cfg.name || 'moment').replace(/\W+/g, '-').toLowerCase()}-${cfg.tier.toLowerCase()}`
+  const save = (href: string, name: string) => {
+    const a = document.createElement('a')
+    a.href = href
+    a.download = name
+    a.click()
+  }
+  const snapshot = () => { const url = viewer.current?.snapshot(); if (url) save(url, `${fileBase()}-snapshot.png`) }
+  const exportVideo = async (id: 'idle' | 'turntable' | 'cinematic', label: string) => {
+    if (!viewer.current || exporting) return
+    setExporting(`Saving ${label} video…`)
+    try {
+      const blob = await viewer.current.record(id, 1080, id === 'cinematic')
+      if (blob) {
+        const url = URL.createObjectURL(blob)
+        save(url, `${fileBase()}-${id}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
+        setTimeout(() => URL.revokeObjectURL(url), 10000)
+      }
+    } finally { setExporting('') }
+  }
+  const exportStill = async (id: string, label: string) => {
+    if (!viewer.current || exporting) return
+    setExporting(`Saving ${label} image…`)
+    try {
+      const url = await viewer.current.still(id, 1440, transparent)
+      if (url) save(url, `${fileBase()}-${label.toLowerCase()}${transparent ? '-transparent' : ''}.png`)
+    } finally { setExporting('') }
+  }
+  const copyLink = () => {
+    navigator.clipboard?.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600) }).catch(() => {})
+  }
+
+  const nba = data?.teams.filter(t => t.league === 'NBA') || []
+  const wnba = data?.teams.filter(t => t.league === 'WNBA') || []
+  const busyAll = !scene || !!exporting
+
+  return (
+    <div className="builder">
+      <header className="topbar">
+        <a className="brand" href="/"><Mark /><span>Deconstruct <em>Builder</em></span></a>
+      </header>
+
+      <div className="builder-grid">
+        {/* ── Left: what the moment is ── */}
+        <aside className="builder-panel left" aria-label="Moment settings">
+          <div className="builder-scroll">
+          <Section title="Chassis" step={1}>
+            <label>Tier
+              <div className="seg tiers">
+                {TIERS.filter(t => data?.donors.some(d => d.tier === t)).map(t => (
+                  <button key={t} type="button" aria-pressed={cfg.tier === t} onClick={() => setCfg(c => ({ ...c, tier: t, sub: '0' }))}>{t}</button>
+                ))}
+              </div>
+            </label>
+            <label>Parallel (Tier-Specific)
+              <select value={donor ? String(donor.subedition) : ''} onChange={e => set('sub', e.target.value)}>
+                {parallels.map(d => <option key={d.subedition} value={d.subedition}>{d.parallel}</option>)}
+              </select>
+            </label>
+          </Section>
+
+          <Section title="Front Image" step={2}>
+            <label className="file">Front Face <small>A square image works best, transparent for added effects.</small>
+              <input type="file" accept="image/*" onChange={pickFront} />
+              {cfg.front && <span className="thumb"><img src={cfg.front} alt="" /><button type="button" onClick={() => onPlayer('front', '')}>Remove</button></span>}
+            </label>
+            <label className="inline-range">Brightness
+              <input type="range" min="0.4" max="1.6" step="0.05" value={cfg.bright} onChange={e => onPlayer('bright', e.target.value)} onDoubleClick={() => onPlayer('bright', '1')} />
+              <output>{Math.round((Number(cfg.bright) || 1) * 100)}%</output>
+            </label>
+
+            <label>Backdrop
+              <div className="seg">
+                {BACKDROPS.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.backdrop === v} onClick={() => onPlayer('backdrop', v)}>{l}</button>)}
+              </div>
+            </label>
+            <p className="hint">{cutout ? 'Your cut-out sits over the backdrop, in your team colors.' : 'These backdrops require images with transparent backgrounds.'}</p>
+          </Section>
+
+          <Section title="Player" step={3}>
+            <div className="pair">
+              <label>Name<input value={cfg.name} onChange={e => onPlayer('name', e.target.value)} maxLength={22} /></label>
+              <label>Jersey Number<input value={cfg.number} onChange={e => onNumber('number', e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" /></label>
+            </div>
+            {scene && !scene.custom.twoDigit && cfg.number.length > 1 && <p className="hint">This chassis has one number slot; it shows the last digit.</p>}
+            <label>Team
+              <select value={team?.name || ''} onChange={e => setCfg(c => ({ ...c, team: e.target.value, colour: '0', lead: '' }))}>
+                <optgroup label="NBA">{nba.map(t => <option key={t.name} value={t.name}>{t.name}</option>)}</optgroup>
+                <optgroup label="WNBA">{wnba.map(t => <option key={t.name} value={t.name}>{t.name}</option>)}</optgroup>
+              </select>
+            </label>
+            {scene?.custom.ballCenter && (
+              <label>Center
+                <div className="seg">
+                  <button type="button" aria-pressed={cfg.center !== 'ball'} onClick={() => set('center', 'logo')}>Team Logo</button>
+                  <button type="button" aria-pressed={cfg.center === 'ball'} onClick={() => set('center', 'ball')}>Basketball</button>
+                </div>
+              </label>
+            )}
+          </Section>
+
+          <Section title="Signature" step={4} closed>
+            <label>Type It<input value={cfg.sig} onChange={e => onPlayer('sig', e.target.value)} maxLength={28} placeholder="Type a signature" disabled={!!sigImage} /></label>
+            <label>Style
+              <div className="seg fonts">
+                {SIG_FONTS.map(([v, l, family]) => (
+                  <button key={v} type="button" aria-pressed={cfg.sigfont === v} disabled={!!sigImage} onClick={() => onPlayer('sigfont', v)} title={l}
+                    style={{ fontFamily: `"${family}", cursive` }}>{cfg.sig.trim().split(/\s+/)[0]?.slice(0, 10) || l}</button>
+                ))}
+              </div>
+            </label>
+            <SignaturePad image={sigImage} onOpen={() => show('player')} onChange={c => { setSigImage(c); setSigVersion(v => v + 1); show('player') }} />
+          </Section>
+
+          <Section title="Set Cover" step={5} closed>
+            <label>Cover Text<input value={cfg.cover} onChange={e => onCover('cover', e.target.value.toUpperCase())} maxLength={18} /></label>
+            <label>Animation
+              <div className="seg">
+                {LED_STYLES.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.led === v} onClick={() => onCover('led', v)}>{l}</button>)}
+              </div>
+            </label>
+            <label className="inline-range">Text Glow
+              <input type="range" min="0.5" max="2" step="0.05" value={cfg.coverlit} onChange={e => onCover('coverlit', e.target.value)} onDoubleClick={() => onCover('coverlit', '1')} />
+              <output>{Math.round((Number(cfg.coverlit) || 1) * 100)}%</output>
+            </label>
+          </Section>
+          </div>
+        </aside>
+
+        {/* ── Center: the render ── */}
+        <section className="builder-stage">
+          {donor
+            ? <Viewer3D ref={viewer} saving={exporting} background={`#${cfg.bg}`} glow={0.6 + 0.4 * glow} load={load} loadKey={donor.sindri} onScene={onScene}
+                hideViews={['video', 'portrait']} note={busy || `${donor.tier} · ${donor.parallel}`} />
+            : <div className="m3d-note">{data ? 'No chassis for this tier.' : 'Loading parts…'}</div>}
+        </section>
+
+        {/* ── Right: how it looks, and getting it out ── */}
+        <aside className="builder-panel right" aria-label="Look and export">
+          <div className="builder-scroll">
+          <Section title="Colors">
+            {team && (
+              <div className="lead-row">
+                <span title="The lead color drives the LEDs, glows and cover. Areas below follow it until you pick their own.">Lead</span>
+                <div className="swatches" role="radiogroup" aria-label="Lead color">
+                  {team.logoImage && <img src={team.logoImage} alt="" />}
+                  {colours.map((c, i) => (
+                    <button key={c} type="button" role="radio" aria-checked={!customLead && i === leadIdx} title={`Lead with ${c}`}
+                      style={{ background: c }} onClick={() => setCfg(x => ({ ...x, colour: String(i), lead: '' }))} />
+                  ))}
+                  <ColorPick value={customLead || lead} active={!!customLead} label="Custom lead color" onChange={v => set('lead', v)} />
+                </div>
+              </div>
+            )}
+            <ZoneRow label="Edges" value={cfg.edges} lead={lead} onChange={v => set('edges', v)} />
+            <ZoneRow label="Number" value={cfg.numcol} lead={lead} onChange={v => set('numcol', v)} />
+            <ZoneRow label="Court" value={cfg.court} lead={lead} onChange={v => set('court', v)} />
+            <ZoneRow label="Logo" value={cfg.logocol} lead={lead} onChange={v => set('logocol', v)} />
+          </Section>
+
+          <Section title="Glow" closed>
+            <label className="inline-range">Strength
+              <input type="range" min="0.2" max="2" step="0.05" value={cfg.glow} onChange={e => set('glow', e.target.value)} />
+              <output>{Math.round(glow * 100)}%</output>
+            </label>
+            <label className="check"><input type="checkbox" checked={cfg.pulse === '1'} onChange={e => set('pulse', e.target.checked ? '1' : '0')} /> Pulse</label>
+          </Section>
+
+          <Section title="Foil" closed>
+            <div className="seg">
+              {FOILS.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.foil === v} onClick={() => set('foil', v)}>{l}</button>)}
+            </div>
+            {cfg.foil !== 'off' && <>
+              <label className="inline-range">Strength
+                <input type="range" min="0.1" max="1.5" step="0.05" value={cfg.foilamt} onChange={e => set('foilamt', e.target.value)} />
+                <output>{Math.round(foil.amount * 100)}%</output>
+              </label>
+              <label className="inline-range">Speed
+                <input type="range" min="0" max="4" step="0.1" value={cfg.foilspeed} onChange={e => set('foilspeed', e.target.value)} />
+                <output>{foil.speed.toFixed(1)}×</output>
+              </label>
+            </>}
+            <p className="hint">Frames your art: strongest at the edges.</p>
+          </Section>
+
+          <Section title="Finish" closed>
+            <label>Team Logo
+              <div className="seg">
+                {FINISHES.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.logofin === v} onClick={() => onLogo('logofin', v)}>{l}</button>)}
+              </div>
+            </label>
+            {cfg.logofin === 'custom' && <div className="zone"><span>Logo Metal</span><ColorPick value={`#${cfg.logotint}`} active label="Logo finish color" onChange={v => onLogo('logotint', v)} /></div>}
+            <label>Jersey Number
+              <div className="seg">
+                {FINISHES.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.numfin === v} onClick={() => onNumber('numfin', v)}>{l}</button>)}
+              </div>
+            </label>
+            {cfg.numfin === 'custom' && <div className="zone"><span>Number Metal</span><ColorPick value={`#${cfg.numtint}`} active label="Number finish color" onChange={v => onNumber('numtint', v)} /></div>}
+          </Section>
+
+          <Section title="Background" closed>
+            <div className="swatches" role="radiogroup" aria-label="Background">
+              {BACKGROUNDS.map(b => (
+                <button key={b} type="button" role="radio" aria-checked={cfg.bg === b} title={`#${b}`} style={{ background: `#${b}` }} onClick={() => set('bg', b)} />
+              ))}
+              <input type="color" value={`#${cfg.bg}`} onChange={e => set('bg', e.target.value.slice(1))} aria-label="Custom background" />
+            </div>
+          </Section>
+
+          <Section title="Export">
+            <fieldset className="plain" disabled={busyAll}>
+            <h3 className="builder-sub">Snapshot &amp; Link</h3>
+            <div className="builder-actions">
+              <button type="button" className="btn primary" onClick={snapshot}>Save Snapshot</button>
+              <button type="button" className="btn" onClick={copyLink}>{copied ? 'Copied' : 'Copy Link'}</button>
+            </div>
+            <p className="hint">The link carries everything but your image.</p>
+            <h3 className="builder-sub">Video Render</h3>
+            <div className="builder-actions">
+              <button type="button" className="btn" onClick={() => exportVideo('idle', 'Idle')}>Idle</button>
+              <button type="button" className="btn" onClick={() => exportVideo('turntable', 'Turntable')}>Turntable</button>
+              <button type="button" className="btn" onClick={() => exportVideo('cinematic', 'Cinematic')}>Cinematic</button>
+            </div>
+            <p className="hint">1080² MP4 loops. Keep this tab open while it records.</p>
+            <h3 className="builder-sub">Still Images</h3>
+            <div className="builder-actions">
+              {STILLS.map(([id, label]) => <button key={id} type="button" className="btn" onClick={() => exportStill(id, label)}>{label}</button>)}
+            </div>
+            <label className="check"><input type="checkbox" checked={transparent} onChange={e => setTransparent(e.target.checked)} /> Transparent Background <small>1440² PNG</small></label>
+            </fieldset>
+          </Section>
+
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+/** The Deconstruct mark: an exploded cube. */
+function Mark() {
+  return (
+    <svg viewBox="0 0 32 32" width={24} height={24} aria-hidden="true">
+      <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <path d="M16 5l9 5v10l-9 5-9-5V10z" opacity=".3" />
+        <path d="M16 9l5.5 3v6L16 21l-5.5-3v-6z" />
+      </g>
+      <path d="M16 15l9-5M16 15v10M16 15L7 10" stroke="var(--accent)" strokeWidth="2" />
+    </svg>
+  )
+}
+
+/** A collapsible settings panel. Open unless `closed`. */
+function Section({ title, step, closed = false, children }: { title: string; step?: number; closed?: boolean; children: React.ReactNode }) {
+  return (
+    <details className="section" open={!closed}>
+      <summary>{step && <b className="step">{step}</b>}<span>{title}</span></summary>
+      <div className="section-body">{children}</div>
+    </details>
+  )
+}
+
+/** One area's color: follows the lead until picked; Reset hands it back. */
+function ZoneRow({ label, value, lead, onChange }: { label: string; value: string; lead: string; onChange: (v: string) => void }) {
+  return (
+    <div className="zone">
+      <span>{label}</span>
+      <ColorPick value={value ? `#${value}` : lead} active={!!value} label={`${label} color`} onChange={onChange} />
+      {value ? <button type="button" onClick={() => onChange('')}>Reset</button> : <em>Lead</em>}
+    </div>
+  )
+}
+
+// The browser's screen eyedropper (Chrome and Edge): pick a color off your
+// image or anywhere on screen.
+type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> }
+const EyeDropper = (globalThis as { EyeDropper?: EyeDropperCtor }).EyeDropper
+
+/** A color well plus, where supported, an eyedropper. Hands back hex without '#'. */
+function ColorPick({ value, active, label, onChange }: { value: string; active: boolean; label: string; onChange: (v: string) => void }) {
+  const drop = () => { new EyeDropper!().open().then(r => onChange(r.sRGBHex.replace('#', ''))).catch(() => {}) }
+  return (
+    <span className="colorpick" data-active={active || undefined}>
+      <input type="color" value={value} onChange={e => onChange(e.target.value.slice(1))} aria-label={label} title={label} />
+      {EyeDropper && (
+        <button type="button" className="dropper" onClick={drop} aria-label={`Pick ${label} from screen`} title="Pick from screen">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M10.5 2.2a1.9 1.9 0 0 1 2.7 2.7l-1.3 1.3.6.6-1 1-.6-.6-5.2 5.2H3.6v-2.1l5.2-5.2-.6-.6 1-1 .6.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+        </button>
+      )}
+    </span>
+  )
+}
+
+/** The metal tint a finish uses: its own pick for Custom, else the lead. */
+function finishTint(finish: string, tint: string, lead: string) {
+  return finish === 'custom' ? `#${tint}` : lead
+}
+
+/** Build a texture from settings and hand it to the scene; dispose the last one. */
+function useTexture(
+  scene: InteractiveScene | null,
+  make: () => Promise<THREE.Texture | null>,
+  apply: (s: InteractiveScene, t: THREE.Texture | null) => void,
+  deps: unknown[],
+) {
+  const last = useRef<THREE.Texture | null>(null)
+  useEffect(() => {
+    if (!scene) return
+    let live = true
+    const timer = setTimeout(() => {
+      make().then(t => {
+        if (!live) { t?.dispose(); return }
+        apply(scene, t)
+        last.current?.dispose()
+        last.current = t
+      }).catch(() => {})
+    }, 120)
+    return () => { live = false; clearTimeout(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, ...deps])
+}
+
+/** Draw a signature with mouse, finger or pen: white strokes on a clear canvas. */
+function SignaturePad({ image, onChange, onOpen }: { image: HTMLCanvasElement | null; onChange: (c: HTMLCanvasElement | null) => void; onOpen?: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [open, setOpen] = useState(false)
+  const drawing = useRef(false)
+  const dirty = useRef(false)
+  useEffect(() => {
+    const c = ref.current
+    if (!c || !open) return
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, c.width, c.height)
+    if (image) g.drawImage(image, 0, 0)
+  }, [open, image])
+  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return [(e.clientX - r.left) * (e.currentTarget.width / r.width), (e.clientY - r.top) * (e.currentTarget.height / r.height)]
+  }
+  const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drawing.current = true
+    const g = e.currentTarget.getContext('2d')!
+    const [x, y] = pos(e)
+    g.strokeStyle = '#fff'
+    g.lineWidth = 7
+    g.lineCap = g.lineJoin = 'round'
+    g.beginPath()
+    g.moveTo(x, y)
+  }
+  const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawing.current) return
+    const g = e.currentTarget.getContext('2d')!
+    const [x, y] = pos(e)
+    g.lineTo(x, y)
+    g.stroke()
+    dirty.current = true
+  }
+  const up = () => {
+    if (!drawing.current) return
+    drawing.current = false
+    if (!dirty.current || !ref.current) return
+    // Hand the scene a copy, so later strokes don't change it mid-render.
+    const copy = document.createElement('canvas')
+    copy.width = ref.current.width; copy.height = ref.current.height
+    copy.getContext('2d')!.drawImage(ref.current, 0, 0)
+    onChange(copy)
+  }
+  if (!open) return (
+    <div className="builder-actions">
+      <button type="button" className="btn" onClick={() => { setOpen(true); onOpen?.() }}>{image ? 'Edit Drawn Signature' : 'Draw Signature'}</button>
+      {image && <button type="button" className="btn" onClick={() => onChange(null)}>Clear</button>}
+    </div>
+  )
+  return (
+    <div className="sigpad">
+      <canvas ref={ref} width={900} height={300} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Signature pad" />
+      <div className="builder-actions">
+        <button type="button" className="btn" onClick={() => { const c = ref.current; c?.getContext('2d')!.clearRect(0, 0, c.width, c.height); dirty.current = false; onChange(null) }}>Clear</button>
+        <button type="button" className="btn primary" onClick={() => setOpen(false)}>Done</button>
+      </div>
+    </div>
+  )
+}

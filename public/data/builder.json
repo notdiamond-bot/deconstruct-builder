@@ -1,0 +1,1497 @@
+{
+ "donors": [
+  {
+   "tier": "Common",
+   "subedition": 0,
+   "parallel": "Standard",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_vintage_vibes_common/877c80d2-ebd1-466c-af22-cb67430ffa16/877c80d2-ebd1-466c-af22-cb67430ffa16_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_vintage_vibes_common/877c80d2-ebd1-466c-af22-cb67430ffa16/877c80d2-ebd1-466c-af22-cb67430ffa16-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 12930,
+    "player": "Gheorghe Mure\u0219an",
+    "set": "Vintage Vibes",
+    "team": "Washington Bullets"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 13,
+   "parallel": "Voltage",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/7_2025_wnba_playoffs_common/13/3076ef81-077e-4070-8d0c-38f8450e411c/3076ef81-077e-4070-8d0c-38f8450e411c_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/7_2025_wnba_playoffs_common/13/3076ef81-077e-4070-8d0c-38f8450e411c/3076ef81-077e-4070-8d0c-38f8450e411c-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 12100,
+    "player": "Erica Wheeler",
+    "set": "2025 WNBA Playoffs",
+    "team": "Seattle Storm"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 16,
+   "parallel": "Club Collection",
+   "frames": [
+    "frame_base99"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_base_set_common/16/dcf6800f-db06-4671-b918-4f374016886a/dcf6800f-db06-4671-b918-4f374016886a_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_base_set_common/16/dcf6800f-db06-4671-b918-4f374016886a/dcf6800f-db06-4671-b918-4f374016886a-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 12740,
+    "player": "Nikola Joki\u0107",
+    "set": "Base Set",
+    "team": "Denver Nuggets"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 17,
+   "parallel": "Blockchain",
+   "frames": [
+    "frame_common99"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_clamps_common/17/0022600261_193/0022600261_193_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_clamps_common/17/0022600261_193/0022600261_193-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 18383,
+    "player": "Tacko Fall",
+    "set": "Clamps",
+    "team": "Philadelphia 76ers"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 18,
+   "parallel": "Hardcourt",
+   "frames": [
+    "frame_common50"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_extra_spice_common/18/b9d67292-ed79-471f-a93b-77fdcdefaeba/b9d67292-ed79-471f-a93b-77fdcdefaeba_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_extra_spice_common/18/b9d67292-ed79-471f-a93b-77fdcdefaeba/b9d67292-ed79-471f-a93b-77fdcdefaeba-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14100,
+    "player": "Nikola Joki\u0107",
+    "set": "Extra Spice",
+    "team": "Denver Nuggets"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 19,
+   "parallel": "Hexwave",
+   "frames": [
+    "frame_rare25"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/19/e65ce8b9-7721-42f6-8cfe-26bb2c187c53/e65ce8b9-7721-42f6-8cfe-26bb2c187c53_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/19/e65ce8b9-7721-42f6-8cfe-26bb2c187c53/e65ce8b9-7721-42f6-8cfe-26bb2c187c53-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16173,
+    "player": "Nikola Joki\u0107",
+    "set": "Around the World",
+    "team": "Denver Nuggets"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 20,
+   "parallel": "Jukebox",
+   "frames": [
+    "frame_rare10"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/20/e65ce8b9-7721-42f6-8cfe-26bb2c187c53/e65ce8b9-7721-42f6-8cfe-26bb2c187c53_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/20/e65ce8b9-7721-42f6-8cfe-26bb2c187c53/e65ce8b9-7721-42f6-8cfe-26bb2c187c53-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16172,
+    "player": "Nikola Joki\u0107",
+    "set": "Around the World",
+    "team": "Denver Nuggets"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 21,
+   "parallel": "Galactic",
+   "frames": [
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_rookie_debut_common/21/0022600094_650/0022600094_650_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_rookie_debut_common/21/0022600094_650/0022600094_650-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 17782,
+    "player": "Hannes Steinbach",
+    "set": "Rookie Debut",
+    "team": "Charlotte Hornets"
+   }
+  },
+  {
+   "tier": "Common",
+   "subedition": 22,
+   "parallel": "Omega",
+   "frames": [
+    "frame_leg1",
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/22/e65ce8b9-7721-42f6-8cfe-26bb2c187c53/e65ce8b9-7721-42f6-8cfe-26bb2c187c53_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/22/e65ce8b9-7721-42f6-8cfe-26bb2c187c53/e65ce8b9-7721-42f6-8cfe-26bb2c187c53-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16177,
+    "player": "Nikola Joki\u0107",
+    "set": "Around the World",
+    "team": "Denver Nuggets"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 0,
+   "parallel": "Standard",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/49ffe270-0044-4e21-bbce-11b6901d35a8/49ffe270-0044-4e21-bbce-11b6901d35a8_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/49ffe270-0044-4e21-bbce-11b6901d35a8/49ffe270-0044-4e21-bbce-11b6901d35a8-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14920,
+    "player": "Devin Vassell",
+    "set": "Top Shot This: Playoffs Edition",
+    "team": "San Antonio Spurs"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 11,
+   "parallel": "Astra",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/7_2025_nba_all-star_fandom/11/9eb58561-2f20-456c-8624-bf17ce636eb7/9eb58561-2f20-456c-8624-bf17ce636eb7_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/7_2025_nba_all-star_fandom/11/9eb58561-2f20-456c-8624-bf17ce636eb7/9eb58561-2f20-456c-8624-bf17ce636eb7-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 11132,
+    "player": "Tyler Herro",
+    "set": "2025 NBA All-Star",
+    "team": "Young Stars"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 17,
+   "parallel": "Blockchain",
+   "frames": [
+    "frame_common99"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_top_shot_this_fandom/17/50f456d5-0d36-484b-9bd2-c34560aa268b/50f456d5-0d36-484b-9bd2-c34560aa268b_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_fandom/17/50f456d5-0d36-484b-9bd2-c34560aa268b/50f456d5-0d36-484b-9bd2-c34560aa268b-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 12942,
+    "player": "Jamal Murray",
+    "set": "Top Shot This",
+    "team": "Denver Nuggets"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 18,
+   "parallel": "Hardcourt",
+   "frames": [
+    "frame_common50"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/18/c8fb4597-5107-4712-8318-944ac93e12d2/c8fb4597-5107-4712-8318-944ac93e12d2_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/18/c8fb4597-5107-4712-8318-944ac93e12d2/c8fb4597-5107-4712-8318-944ac93e12d2-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14828,
+    "player": "LeBron James",
+    "set": "Top Shot This: Playoffs Edition",
+    "team": "Los Angeles Lakers"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 19,
+   "parallel": "Hexwave",
+   "frames": [
+    "frame_rare25"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_top_shot_this_fandom/19/b3151e82-ea4c-4d5f-a223-5c70b5f76617/b3151e82-ea4c-4d5f-a223-5c70b5f76617_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_fandom/19/b3151e82-ea4c-4d5f-a223-5c70b5f76617/b3151e82-ea4c-4d5f-a223-5c70b5f76617-sindri.glb",
+   "twoDigit": false,
+   "example": {
+    "editionId": 13857,
+    "player": "Kawhi Leonard",
+    "set": "Top Shot This",
+    "team": "LA Clippers"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 20,
+   "parallel": "Jukebox",
+   "frames": [
+    "frame_rare10"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_top_shot_this_fandom/20/0022600236_320/0022600236_320_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_top_shot_this_fandom/20/0022600236_320/0022600236_320-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 18031,
+    "player": "LeBron James",
+    "set": "Top Shot This",
+    "team": "Philadelphia 76ers"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 21,
+   "parallel": "Galactic",
+   "frames": [
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/21/cf7e4aa7-2611-41d6-9efd-7ad9417a5334/cf7e4aa7-2611-41d6-9efd-7ad9417a5334_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/21/cf7e4aa7-2611-41d6-9efd-7ad9417a5334/cf7e4aa7-2611-41d6-9efd-7ad9417a5334-sindri.glb",
+   "twoDigit": false,
+   "example": {
+    "editionId": 14848,
+    "player": "Bronny James",
+    "set": "Top Shot This: Playoffs Edition",
+    "team": "Los Angeles Lakers"
+   }
+  },
+  {
+   "tier": "Fandom",
+   "subedition": 22,
+   "parallel": "Omega",
+   "frames": [
+    "frame_leg1",
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/22/c8fb4597-5107-4712-8318-944ac93e12d2/c8fb4597-5107-4712-8318-944ac93e12d2_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/22/c8fb4597-5107-4712-8318-944ac93e12d2/c8fb4597-5107-4712-8318-944ac93e12d2-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14832,
+    "player": "LeBron James",
+    "set": "Top Shot This: Playoffs Edition",
+    "team": "Los Angeles Lakers"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 0,
+   "parallel": "Standard",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_season_tip-off_rare/23def0eb-cf36-4183-954b-6cafc2d7f8eb/23def0eb-cf36-4183-954b-6cafc2d7f8eb_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_season_tip-off_rare/23def0eb-cf36-4183-954b-6cafc2d7f8eb/23def0eb-cf36-4183-954b-6cafc2d7f8eb-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 12341,
+    "player": "Bennedict Mathurin",
+    "set": "Season Tip-Off",
+    "team": "Indiana Pacers"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 17,
+   "parallel": "Blockchain",
+   "frames": [
+    "frame_common99"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_run_it_back_origins_rare/17/4433a7fd-fe80-414d-8a0f-6f128ac97b63/4433a7fd-fe80-414d-8a0f-6f128ac97b63_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_run_it_back_origins_rare/17/4433a7fd-fe80-414d-8a0f-6f128ac97b63/4433a7fd-fe80-414d-8a0f-6f128ac97b63-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16664,
+    "player": "Ray Allen",
+    "set": "Run It Back: Origins",
+    "team": "Milwaukee Bucks"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 18,
+   "parallel": "Hardcourt",
+   "frames": [
+    "frame_common50"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_run_it_back_origins_rare/18/16580db9-c890-46c6-9500-72c45cb6972e/16580db9-c890-46c6-9500-72c45cb6972e_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_run_it_back_origins_rare/18/16580db9-c890-46c6-9500-72c45cb6972e/16580db9-c890-46c6-9500-72c45cb6972e-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16586,
+    "player": "Buck Williams",
+    "set": "Run It Back: Origins",
+    "team": "New Jersey Nets"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 19,
+   "parallel": "Hexwave",
+   "frames": [
+    "frame_rare25"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_fresh_threads_rare/19/0022600086_369/0022600086_369_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_fresh_threads_rare/19/0022600086_369/0022600086_369-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 17517,
+    "player": "Tyler Herro",
+    "set": "Fresh Threads",
+    "team": "Milwaukee Bucks"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 20,
+   "parallel": "Jukebox",
+   "frames": [
+    "frame_rare10"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_constellations_rare/20/db7fd7f5-76df-408d-9d85-3f93b33e7254/db7fd7f5-76df-408d-9d85-3f93b33e7254_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_constellations_rare/20/db7fd7f5-76df-408d-9d85-3f93b33e7254/db7fd7f5-76df-408d-9d85-3f93b33e7254-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 13731,
+    "player": "Norman Powell",
+    "set": "Constellations",
+    "team": "Miami Heat"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 21,
+   "parallel": "Galactic",
+   "frames": [
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_run_it_back_for_the_win_rare/21/8cf40ac8-59bc-45d9-aaaf-9e241bbb1911/8cf40ac8-59bc-45d9-aaaf-9e241bbb1911_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_run_it_back_for_the_win_rare/21/8cf40ac8-59bc-45d9-aaaf-9e241bbb1911/8cf40ac8-59bc-45d9-aaaf-9e241bbb1911-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16667,
+    "player": "Carlos Arroyo",
+    "set": "Run It Back: For The Win",
+    "team": "Utah Jazz"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 22,
+   "parallel": "Omega",
+   "frames": [
+    "frame_leg1",
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_run_it_back_origins_rare/22/7549e809-8d1b-46b5-9533-9995d1d660eb/7549e809-8d1b-46b5-9533-9995d1d660eb_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_run_it_back_origins_rare/22/7549e809-8d1b-46b5-9533-9995d1d660eb/7549e809-8d1b-46b5-9533-9995d1d660eb-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 16773,
+    "player": "Andre Miller",
+    "set": "Run It Back: Origins",
+    "team": "Cleveland Cavaliers"
+   }
+  },
+  {
+   "tier": "Rare",
+   "subedition": 23,
+   "parallel": "Animated",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_origins_rare/23/0022600180_117/0022600180_117_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_origins_rare/23/0022600180_117/0022600180_117-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 18072,
+    "player": "Bennett Stirtz",
+    "set": "Origins",
+    "team": "Oklahoma City Thunder"
+   }
+  },
+  {
+   "tier": "Legendary",
+   "subedition": 0,
+   "parallel": "Standard",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_ascension_legendary/e83218fa-1d45-4e41-af15-80476fb86b39/e83218fa-1d45-4e41-af15-80476fb86b39_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_ascension_legendary/e83218fa-1d45-4e41-af15-80476fb86b39/e83218fa-1d45-4e41-af15-80476fb86b39-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14164,
+    "player": "Toumani Camara",
+    "set": "Ascension",
+    "team": "Portland Trail Blazers"
+   }
+  },
+  {
+   "tier": "Legendary",
+   "subedition": 15,
+   "parallel": "Championship",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/7_2025_wnba_finals_legendary/15/c7aeecd6-b867-48d8-a6dd-d18b8be0ce85/c7aeecd6-b867-48d8-a6dd-d18b8be0ce85_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/7_2025_wnba_finals_legendary/15/c7aeecd6-b867-48d8-a6dd-d18b8be0ce85/c7aeecd6-b867-48d8-a6dd-d18b8be0ce85-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 12199,
+    "player": "Chelsea Gray",
+    "set": "2025 WNBA Finals",
+    "team": "Las Vegas Aces"
+   }
+  },
+  {
+   "tier": "Legendary",
+   "subedition": 21,
+   "parallel": "Galactic",
+   "frames": [
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_rookie_revelation_legendary/21/81c8c7fd-5c33-4940-9b05-d8cb6be2cfdc/81c8c7fd-5c33-4940-9b05-d8cb6be2cfdc_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_rookie_revelation_legendary/21/81c8c7fd-5c33-4940-9b05-d8cb6be2cfdc/81c8c7fd-5c33-4940-9b05-d8cb6be2cfdc-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14427,
+    "player": "Ryan Kalkbrenner",
+    "set": "Rookie Revelation",
+    "team": "Charlotte Hornets"
+   }
+  },
+  {
+   "tier": "Legendary",
+   "subedition": 22,
+   "parallel": "Omega",
+   "frames": [
+    "frame_leg1",
+    "frame_leg5"
+   ],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_rookie_revelation_legendary/22/e98e8f3f-2670-48e8-ab11-dc4c4ab06cff/e98e8f3f-2670-48e8-ab11-dc4c4ab06cff_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_rookie_revelation_legendary/22/e98e8f3f-2670-48e8-ab11-dc4c4ab06cff/e98e8f3f-2670-48e8-ab11-dc4c4ab06cff-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 14491,
+    "player": "VJ Edgecombe",
+    "set": "Rookie Revelation",
+    "team": "Philadelphia 76ers"
+   }
+  },
+  {
+   "tier": "Legendary",
+   "subedition": 24,
+   "parallel": "Illustrated",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/8_run_it_back_legacies_legendary/24/b9b214da-46d2-4f28-9a4f-2bc9841c8707/b9b214da-46d2-4f28-9a4f-2bc9841c8707_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/8_run_it_back_legacies_legendary/24/b9b214da-46d2-4f28-9a4f-2bc9841c8707/b9b214da-46d2-4f28-9a4f-2bc9841c8707-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 17382,
+    "player": "Amar'e Stoudemire",
+    "set": "Run It Back: Legacies",
+    "team": "Phoenix Suns"
+   }
+  },
+  {
+   "tier": "Ultimate",
+   "subedition": 0,
+   "parallel": "Standard",
+   "frames": [],
+   "sindri": "https://assets.nbatopshot.com/recipes/9_wnba_signature_series_ultimate/1022600234_329/1022600234_329_sindri.json",
+   "glb": "https://assets.nbatopshot.com/recipes/9_wnba_signature_series_ultimate/1022600234_329/1022600234_329-sindri.glb",
+   "twoDigit": true,
+   "example": {
+    "editionId": 18035,
+    "player": "Cotie McMahon",
+    "set": "WNBA Signature Series",
+    "team": "Washington Mystics"
+   }
+  }
+ ],
+ "teams": [
+  {
+   "name": "Atlanta Hawks",
+   "abbr": "ATL",
+   "league": "NBA",
+   "logoMesh": "ATL_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/9_fresh_threads_rare/0022600085_707/0022600085_707-sindri.glb",
+   "primary": "#CF1D34",
+   "secondary": "#FDB927",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Hawks_2020-Present_1024.png",
+   "glow": {
+    "r": 4.499999,
+    "g": 0.14665395,
+    "b": 0.172045365,
+    "a": 1,
+    "i": 2.89957
+   },
+   "colours": [
+    "#FDB927",
+    "#C8102E",
+    "#FFFFFF"
+   ]
+  },
+  {
+   "name": "Boston Celtics",
+   "abbr": "BOS",
+   "league": "NBA",
+   "logoMesh": "BOS_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_holo_icon_legendary/db65a8d9-4fcb-4582-a676-90704190a4aa/db65a8d9-4fcb-4582-a676-90704190a4aa-sindri.glb",
+   "primary": "#008348",
+   "secondary": "#BB9753",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Celtics_1996-Present_1024.png",
+   "glow": {
+    "r": 1.47672069,
+    "g": 3.35778141,
+    "b": 1.98654091,
+    "a": 1,
+    "i": 2.1644
+   },
+   "colours": [
+    "#BB9753",
+    "#008348"
+   ]
+  },
+  {
+   "name": "Brooklyn Nets",
+   "abbr": "BKN",
+   "league": "NBA",
+   "logoMesh": "BKN_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_metallic_gold_le_rare/b7700f3d-7c4a-459a-ba42-89fa47b0de10/b7700f3d-7c4a-459a-ba42-89fa47b0de10-sindri.glb",
+   "primary": "#6F7271",
+   "secondary": "#FFFFFF",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Nets_2024-Present_1024.png",
+   "glow": {
+    "r": 3.38388062,
+    "g": 3.53180981,
+    "b": 3.53180981,
+    "a": 1,
+    "i": 2.2373
+   },
+   "colours": [
+    "#FFFFFF",
+    "#707372"
+   ]
+  },
+  {
+   "name": "Charlotte Hornets",
+   "abbr": "CHA",
+   "league": "NBA",
+   "logoMesh": "CHA_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_rookie_debut_common/5dd829ea-a7b4-424f-9af0-82c20476f924/5dd829ea-a7b4-424f-9af0-82c20476f924-sindri.glb",
+   "primary": "#00788C",
+   "secondary": "#1D1160",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Hornets_2014-Present_1024.png",
+   "glow": {
+    "r": 2.031844,
+    "g": 3.31934881,
+    "b": 3.84239769,
+    "a": 1,
+    "i": 2.3589
+   },
+   "colours": [
+    "#1D1160",
+    "#00788C"
+   ]
+  },
+  {
+   "name": "Chicago Bulls",
+   "abbr": "CHI",
+   "league": "NBA",
+   "logoMesh": "CHI_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_base_set_common/fc7202b2-a8ab-44da-8ec4-c57564e43bd0/fc7202b2-a8ab-44da-8ec4-c57564e43bd0-sindri.glb",
+   "primary": "#CE1141",
+   "secondary": "#FFFFFF",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Bulls_2016-Present_1024.png",
+   "glow": {
+    "r": 4.000017,
+    "g": 0.92147,
+    "b": 0.858642459,
+    "a": 1,
+    "i": 2.4169
+   },
+   "colours": [
+    "#FFFFFF",
+    "#CE1141"
+   ]
+  },
+  {
+   "name": "Cleveland Cavaliers",
+   "abbr": "CLE",
+   "league": "NBA",
+   "logoMesh": "CLE_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_base_set_common/d04bfcdf-9f22-43d2-abbf-0e7afefd9ae3/d04bfcdf-9f22-43d2-abbf-0e7afefd9ae3-sindri.glb",
+   "primary": "#860038",
+   "secondary": "#BC945C",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Cavaliers_2022-Present_1024.png",
+   "glow": {
+    "r": 4.000017,
+    "g": 0.795815,
+    "b": 1.42408991,
+    "a": 1,
+    "i": 2.4169
+   },
+   "colours": [
+    "#BC945C",
+    "#860038",
+    "#4C83C3"
+   ]
+  },
+  {
+   "name": "Dallas Mavericks",
+   "abbr": "DAL",
+   "league": "NBA",
+   "logoMesh": "DAL_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_marquee_rare/e753c6b9-abcc-434e-a32d-65724f0b40bd/e753c6b9-abcc-434e-a32d-65724f0b40bd-sindri.glb",
+   "primary": "#0064B1",
+   "secondary": "#BBC4CA",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Mavericks_2018-Present_1024.png",
+   "glow": {
+    "r": 1.3712256,
+    "g": 2.30943274,
+    "b": 4.59480858,
+    "a": 1,
+    "i": 2.6169
+   },
+   "colours": [
+    "#0064B1",
+    "#B8C4CA"
+   ]
+  },
+  {
+   "name": "Denver Nuggets",
+   "abbr": "DEN",
+   "league": "NBA",
+   "logoMesh": "DEN_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_for_the_win_rare/3e31dbdd-43d7-4a84-8f9c-0c8c2194c353/3e31dbdd-43d7-4a84-8f9c-0c8c2194c353-sindri.glb",
+   "primary": "#FEC524",
+   "secondary": "#8B2131",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Nuggets_2018-Present_1024.png",
+   "glow": {
+    "r": 4.00251341,
+    "g": 3.31097984,
+    "b": 0.943000555,
+    "a": 1,
+    "i": 2.4178
+   },
+   "colours": [
+    "#8B2131",
+    "#FEC524",
+    "#A48346"
+   ]
+  },
+  {
+   "name": "Detroit Pistons",
+   "abbr": "DET",
+   "league": "NBA",
+   "logoMesh": "DET_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/ed92724d-1a3f-446e-af12-fa37696ae06e/ed92724d-1a3f-446e-af12-fa37696ae06e-sindri.glb",
+   "primary": "#1D428A",
+   "secondary": "#C8102E",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Pistons_2017-Present_1024.png",
+   "glow": {
+    "r": 1.3712256,
+    "g": 2.30943274,
+    "b": 4.59480858,
+    "a": 1,
+    "i": 2.6169
+   },
+   "colours": [
+    "#C8102E",
+    "#1D428A",
+    "#006BB6",
+    "#ED154E",
+    "#2667E6"
+   ]
+  },
+  {
+   "name": "Golden State Warriors",
+   "abbr": "GSW",
+   "league": "NBA",
+   "logoMesh": "GSW_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_throwdowns_rare/a71ef33f-ff66-435d-8df0-7ea2d2f3d6f2/a71ef33f-ff66-435d-8df0-7ea2d2f3d6f2-sindri.glb",
+   "primary": "#1D428A",
+   "secondary": "#FDB927",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Warriors_2019-Present_1024.png",
+   "glow": {
+    "r": 1.62670314,
+    "g": 2.49197078,
+    "b": 6.61064434,
+    "a": 1,
+    "i": 3.14169
+   },
+   "colours": [
+    "#1D428A",
+    "#FDB927"
+   ]
+  },
+  {
+   "name": "Houston Rockets",
+   "abbr": "HOU",
+   "league": "NBA",
+   "logoMesh": "HOU_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_metallic_gold_le_rare/c2f389ca-4d15-4ee4-a077-b7b8992eadf0/c2f389ca-4d15-4ee4-a077-b7b8992eadf0-sindri.glb",
+   "primary": "#CE1141",
+   "secondary": "#9EA2A2",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Rockets_2019-Present_1024.png",
+   "glow": {
+    "r": 4.90959549,
+    "g": 1.18241572,
+    "b": 1.38805318,
+    "a": 1,
+    "i": 2.7125
+   },
+   "colours": [
+    "#CE1141",
+    "#F0C33B"
+   ]
+  },
+  {
+   "name": "Indiana Pacers",
+   "abbr": "IND",
+   "league": "NBA",
+   "logoMesh": "IND_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_season_tip-off_rare/23def0eb-cf36-4183-954b-6cafc2d7f8eb/23def0eb-cf36-4183-954b-6cafc2d7f8eb-sindri.glb",
+   "primary": "#FDBB30",
+   "secondary": "#002D62",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Pacers_2017-Present_1024.png",
+   "glow": {
+    "r": 4.00251341,
+    "g": 3.14333534,
+    "b": 1.23637855,
+    "a": 1,
+    "i": 2.4178
+   },
+   "colours": [
+    "#002D62",
+    "#FDBB30",
+    "#E1BA01"
+   ]
+  },
+  {
+   "name": "LA Clippers",
+   "abbr": "LAC",
+   "league": "NBA",
+   "logoMesh": "LAC_Logo_Center_24",
+   "glb": "https://assets.nbatopshot.com/recipes/7_fresh_threads_anthology/67022636-df92-42e1-a925-f2112b175375/67022636-df92-42e1-a925-f2112b175375-sindri.glb",
+   "primary": "#C8102E",
+   "secondary": "#4891CE",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Clippers_2024-Present_1024.png",
+   "glow": {
+    "r": 4.237184,
+    "g": 1.175763,
+    "b": 1.10921037,
+    "a": 1,
+    "i": 2.5
+   },
+   "colours": [
+    "#C8102E",
+    "#4891CE",
+    "#1D428A"
+   ]
+  },
+  {
+   "name": "Los Angeles Lakers",
+   "abbr": "LAL",
+   "league": "NBA",
+   "logoMesh": "LAL_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_for_the_win_rare/2fbd110f-0618-4ec8-875f-af0ceec1fca4/2fbd110f-0618-4ec8-875f-af0ceec1fca4-sindri.glb",
+   "primary": "#31006F",
+   "secondary": "#FDB927",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Lakers_2023-Present_1024.png",
+   "glow": {
+    "r": 2.84430027,
+    "g": 0.9116347,
+    "b": 6.964889,
+    "a": 1,
+    "i": 3.217
+   },
+   "colours": [
+    "#FDB927",
+    "#31006F",
+    "#755BC5"
+   ]
+  },
+  {
+   "name": "Memphis Grizzlies",
+   "abbr": "MEM",
+   "league": "NBA",
+   "logoMesh": "MEM_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_signature_series_ultimate/ae6e6a49-67d4-4fce-b45b-f2f8899b627e/ae6e6a49-67d4-4fce-b45b-f2f8899b627e-sindri.glb",
+   "primary": "#5D76A9",
+   "secondary": "#F5B112",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Grizzlies_2017-Present_1024.png",
+   "glow": {
+    "r": 1.75843608,
+    "g": 2.88648939,
+    "b": 6.33700562,
+    "a": 1,
+    "i": 3.0807
+   },
+   "colours": [
+    "#5D76A9",
+    "#F5B112",
+    "#779BC0"
+   ]
+  },
+  {
+   "name": "Miami Heat",
+   "abbr": "MIA",
+   "league": "NBA",
+   "logoMesh": "MIA_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_script_legendary/7c9b3c6e-dd9b-425c-bece-81fe20acec76/7c9b3c6e-dd9b-425c-bece-81fe20acec76-sindri.glb",
+   "primary": "#98002E",
+   "secondary": "#F9A01B",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Heat_2017-Present_1024.png",
+   "glow": {
+    "r": 5.65695858,
+    "g": 1.51049674,
+    "b": 2.19170117,
+    "a": 1,
+    "i": 2.916924
+   },
+   "colours": [
+    "#98002E",
+    "#F9A01B"
+   ]
+  },
+  {
+   "name": "Milwaukee Bucks",
+   "abbr": "MIL",
+   "league": "NBA",
+   "logoMesh": "MIL_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_nba_cup_anthology/88a6a089-2423-4a44-8174-4c8ba57cc9c2/88a6a089-2423-4a44-8174-4c8ba57cc9c2-sindri.glb",
+   "primary": "#00471B",
+   "secondary": "#0077C0",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Bucks_2016-Present_1024.png",
+   "glow": {
+    "r": 1.34032,
+    "g": 4.000017,
+    "b": 1.15183747,
+    "a": 1,
+    "i": 2.4169
+   },
+   "colours": [
+    "#0077C0",
+    "#00471B"
+   ]
+  },
+  {
+   "name": "Minnesota Timberwolves",
+   "abbr": "MIN",
+   "league": "NBA",
+   "logoMesh": "MIN_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/a47c9f91-0a8b-4436-a632-2f0e741d75b8/a47c9f91-0a8b-4436-a632-2f0e741d75b8-sindri.glb",
+   "primary": "#266092",
+   "secondary": "#ADA2A3",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Timberwolves_2022-Present_1024.png",
+   "glow": {
+    "r": 2.321234,
+    "g": 3.4542172,
+    "b": 5.27804375,
+    "a": 1,
+    "i": 2.8169
+   },
+   "colours": [
+    "#266092",
+    "#78BE20",
+    "#9EA2A2"
+   ]
+  },
+  {
+   "name": "New Orleans Pelicans",
+   "abbr": "NOP",
+   "league": "NBA",
+   "logoMesh": "NOP_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_hoop_vision_common/a7e0026e-c708-4fa1-ac1e-f257168386c6/a7e0026e-c708-4fa1-ac1e-f257168386c6-sindri.glb",
+   "primary": "#BF9654",
+   "secondary": "#C30E2D",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Pelicans_2023-Present_1024.png",
+   "glow": {
+    "r": 4.16670227,
+    "g": 3.272279,
+    "b": 1.83247626,
+    "a": 1,
+    "i": 2.4758
+   },
+   "colours": [
+    "#C30E2D",
+    "#BF9654"
+   ]
+  },
+  {
+   "name": "New York Knicks",
+   "abbr": "NYK",
+   "league": "NBA",
+   "logoMesh": "NYK_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/3036b3b8-c779-41ce-a24e-d6959226433a/3036b3b8-c779-41ce-a24e-d6959226433a-sindri.glb",
+   "primary": "#1D428A",
+   "secondary": "#F58426",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Knicks_2023-Present_1024.png",
+   "glow": {
+    "r": 1.28629816,
+    "g": 3.07456636,
+    "b": 5.992267,
+    "a": 1,
+    "i": 3
+   },
+   "colours": [
+    "#F58426",
+    "#1D428A"
+   ]
+  },
+  {
+   "name": "Oklahoma City Thunder",
+   "abbr": "OKC",
+   "league": "NBA",
+   "logoMesh": "OKC_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_hustle_and_show_common/0cabb254-b420-4aec-bded-0f6c3ad807a4/0cabb254-b420-4aec-bded-0f6c3ad807a4-sindri.glb",
+   "primary": "#007AC1",
+   "secondary": "#EF3B24",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Thunder_2016-Present_1024_d7d811f0.png",
+   "glow": {
+    "r": 1.51985562,
+    "g": 2.92917633,
+    "b": 5.27804375,
+    "a": 1,
+    "i": 2.8169
+   },
+   "colours": [
+    "#007AC1",
+    "#EF3B24"
+   ]
+  },
+  {
+   "name": "Orlando Magic",
+   "abbr": "ORL",
+   "league": "NBA",
+   "logoMesh": "ORL_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_base_set_common/b33f5ffd-2692-45ee-ba4d-df6abf70df56/b33f5ffd-2692-45ee-ba4d-df6abf70df56-sindri.glb",
+   "primary": "#0050B5",
+   "secondary": "#C4CED4",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Magic_2025-Present_1024.png",
+   "glow": {
+    "r": 0,
+    "g": 3.602091,
+    "b": 7.99999332,
+    "a": 1,
+    "i": 3.4169
+   },
+   "colours": [
+    "#0050B5",
+    "#276DD5",
+    "#C4CED4"
+   ]
+  },
+  {
+   "name": "Philadelphia 76ers",
+   "abbr": "PHI",
+   "league": "NBA",
+   "logoMesh": "PHI_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_nba_cup_anthology/ca3e383c-26c5-4e30-a2e0-c50547be59ef/ca3e383c-26c5-4e30-a2e0-c50547be59ef-sindri.glb",
+   "primary": "#006BB5",
+   "secondary": "#C8102E",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/76ers_2018-Present_1024.png",
+   "glow": {
+    "r": 1.28629816,
+    "g": 3.07456636,
+    "b": 5.992267,
+    "a": 1,
+    "i": 3
+   },
+   "colours": [
+    "#C8102E",
+    "#006BB5",
+    "#ED154E",
+    "#2667E6"
+   ]
+  },
+  {
+   "name": "Phoenix Suns",
+   "abbr": "PHX",
+   "league": "NBA",
+   "logoMesh": "PHX_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_metallic_silver_fandom/1f71d716-77f9-4f15-b871-f93d24321183/1f71d716-77f9-4f15-b871-f93d24321183-sindri.glb",
+   "primary": "#E56020",
+   "secondary": "#1D1160",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Suns_2016-Present_1024.png",
+   "glow": {
+    "r": 7.99999332,
+    "g": 2.76439548,
+    "b": 0.8795804,
+    "a": 1,
+    "i": 3.4169
+   },
+   "colours": [
+    "#E56020",
+    "#1D1160",
+    "#333795"
+   ]
+  },
+  {
+   "name": "Portland Trail Blazers",
+   "abbr": "POR",
+   "league": "NBA",
+   "logoMesh": "POR_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_base_set_common/bd497b10-9843-4629-a311-3f85804a39f6/bd497b10-9843-4629-a311-3f85804a39f6-sindri.glb",
+   "primary": "#E03A3E",
+   "secondary": "#FFFFFF",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Trail_Blazers_2017-Present_1024.png",
+   "glow": {
+    "r": 4.59480858,
+    "g": 1.44339538,
+    "b": 1.15471637,
+    "a": 1,
+    "i": 2.6169
+   },
+   "colours": [
+    "#E03A3E",
+    "#FFFFFF",
+    "#D30C2B"
+   ]
+  },
+  {
+   "name": "Sacramento Kings",
+   "abbr": "SAC",
+   "league": "NBA",
+   "logoMesh": "SAC_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_metallic_gold_le_rare/71392bce-daaa-49f4-b201-ea2711a023be/71392bce-daaa-49f4-b201-ea2711a023be-sindri.glb",
+   "primary": "#5A2D81",
+   "secondary": "#707271",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Kings_2016-Present_1024.png",
+   "glow": {
+    "r": 2.84410334,
+    "g": 0.911571562,
+    "b": 6.96440649,
+    "a": 1,
+    "i": 3.2169
+   },
+   "colours": [
+    "#5A2D81",
+    "#9141D1",
+    "#2C2D72"
+   ]
+  },
+  {
+   "name": "San Antonio Spurs",
+   "abbr": "SAS",
+   "league": "NBA",
+   "logoMesh": "SAS_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_fresh_threads_anthology/fdf7c1b5-8964-4bc5-9bda-b7fd3dec28a9/fdf7c1b5-8964-4bc5-9bda-b7fd3dec28a9-sindri.glb",
+   "primary": "#C4CED4",
+   "secondary": "#FFFFFF",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Spurs_2017-Present_1024.png",
+   "glow": {
+    "r": 3.38388062,
+    "g": 3.53180981,
+    "b": 3.53180981,
+    "a": 1,
+    "i": 2.2373
+   },
+   "colours": [
+    "#FFFFFF",
+    "#00ADA8"
+   ]
+  },
+  {
+   "name": "Toronto Raptors",
+   "abbr": "TOR",
+   "league": "NBA",
+   "logoMesh": "TOR_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_base_set_common/f2251de4-03db-4b85-a423-93a1913d74a8/f2251de4-03db-4b85-a423-93a1913d74a8-sindri.glb",
+   "primary": "#CE1141",
+   "secondary": "#B4975A",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Raptors_2020-Present_1024.png",
+   "glow": {
+    "r": 7.99999332,
+    "g": 1.63350642,
+    "b": 2.136124,
+    "a": 1,
+    "i": 3.4169
+   },
+   "colours": [
+    "#B4975A",
+    "#CE1141",
+    "#2C2D72"
+   ]
+  },
+  {
+   "name": "Utah Jazz",
+   "abbr": "UTA",
+   "league": "NBA",
+   "logoMesh": "UTA_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_nba_cup_anthology/eaab487d-21fc-4503-a0e6-eb0cc68f477b/eaab487d-21fc-4503-a0e6-eb0cc68f477b-sindri.glb",
+   "primary": "#FFDA00",
+   "secondary": null,
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Jazz_2025-Present_1024.png",
+   "glow": {
+    "r": 4.00251341,
+    "g": 3.31097984,
+    "b": 0.943000555,
+    "a": 1,
+    "i": 2.4178
+   },
+   "colours": [
+    "#4E0083",
+    "#FFDA00",
+    "#844ECE",
+    "#FFA400"
+   ]
+  },
+  {
+   "name": "Washington Wizards",
+   "abbr": "WAS",
+   "league": "NBA",
+   "logoMesh": "WAS_logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_freshman_gems_rare/7b5f0ab1-f0a6-4dee-a01c-298f58ad596f/7b5f0ab1-f0a6-4dee-a01c-298f58ad596f-sindri.glb",
+   "primary": "#E31837",
+   "secondary": "#002B5C",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Wizards_2016-Present_1024.png",
+   "glow": {
+    "r": 4.59480858,
+    "g": 1.3712256,
+    "b": 1.41933882,
+    "a": 1,
+    "i": 2.6169
+   },
+   "colours": [
+    "#E31837",
+    "#002B5C"
+   ]
+  },
+  {
+   "name": "Atlanta Dream",
+   "abbr": "AtlantaDream",
+   "league": "WNBA",
+   "logoMesh": "AtlantaDream_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_wnba_crunch_time_common/083c089b-5bcb-4c62-a2a1-32f054eeaef6/083c089b-5bcb-4c62-a2a1-32f054eeaef6-sindri.glb",
+   "primary": "#E31837",
+   "secondary": "#5091CD",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/ADream_Primary_Icon_1024.png",
+   "glow": {
+    "r": 5.59458256,
+    "g": 1.44859731,
+    "b": 1.54850054,
+    "a": 1,
+    "i": 2.671
+   },
+   "colours": [
+    "#E31837",
+    "#5091CD"
+   ]
+  },
+  {
+   "name": "Chicago Sky",
+   "abbr": "ChicagoSky",
+   "league": "WNBA",
+   "logoMesh": "ChicagoSky_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_metallic_gold_le_rare/e2e7ffaa-2ecc-40d6-924a-270238273da4/e2e7ffaa-2ecc-40d6-924a-270238273da4-sindri.glb",
+   "primary": "#FFD520",
+   "secondary": "#5091CD",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/CSky_Primary_Icon_1024.png",
+   "glow": {
+    "r": 5.34367,
+    "g": 4.46353626,
+    "b": 0.6705782,
+    "a": 1,
+    "i": 2.4178
+   },
+   "colours": [
+    "#FFD520",
+    "#5091CD"
+   ]
+  },
+  {
+   "name": "Connecticut Sun",
+   "abbr": "ConnecticutSun",
+   "league": "WNBA",
+   "logoMesh": "ConnecticutSun_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_wnba_2025_common/25fd0a11-df2e-434f-94f4-aa2741e3422d/25fd0a11-df2e-434f-94f4-aa2741e3422d-sindri.glb",
+   "primary": "#F05023",
+   "secondary": "#0A2240",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/CSun_Primary_Icon_1024.png",
+   "glow": {
+    "r": 10.0523472,
+    "g": 3.35078239,
+    "b": 1.4659673,
+    "a": 1,
+    "i": 3.4169
+   },
+   "colours": [
+    "#F05023",
+    "#A6192E"
+   ]
+  },
+  {
+   "name": "Dallas Wings",
+   "abbr": "DallasWings",
+   "league": "WNBA",
+   "logoMesh": "DallasWings_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_top_shot_this_fandom/1042600112_513/1042600112_513-sindri.glb",
+   "primary": "#C4D600",
+   "secondary": "#2456A5",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/DWings_Primary_Icon_1024.png",
+   "glow": {
+    "r": 4.219845,
+    "g": 2.97574735,
+    "b": 0.8237944,
+    "a": 1,
+    "i": 2.1
+   },
+   "colours": [
+    "#C4D600",
+    "#2456A5"
+   ]
+  },
+  {
+   "name": "Golden State Valkyries",
+   "abbr": "Valkyries",
+   "league": "WNBA",
+   "logoMesh": "Valkyries_Logo_Center_2",
+   "glb": "https://assets.nbatopshot.com/recipes/7_level_up_rare/ba90b97e-72c8-418d-ae36-ee9c4e7146c6/ba90b97e-72c8-418d-ae36-ee9c4e7146c6-sindri.glb",
+   "primary": "#B896D4",
+   "secondary": "#000000",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Golden_State_Valkyries_1024.png",
+   "glow": {
+    "r": 4.0818944,
+    "g": 3.32763124,
+    "b": 4.703052,
+    "a": 1,
+    "i": 2.5
+   },
+   "colours": [
+    "#B896D4",
+    "#FFFFFF"
+   ]
+  },
+  {
+   "name": "Indiana Fever",
+   "abbr": "IndianaFever",
+   "league": "WNBA",
+   "logoMesh": "IndianaFever_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_base_set_common/c4d72ce5-71f0-4773-8466-e45244bc0d0c/c4d72ce5-71f0-4773-8466-e45244bc0d0c-sindri.glb",
+   "primary": "#E03A3E",
+   "secondary": "#FFD520",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/WNBATeamsLogos_2000_Indiana-Fever_1024.png",
+   "glow": {
+    "r": 5.388676,
+    "g": 1.39528227,
+    "b": 1.4915086,
+    "a": 1,
+    "i": 2.6169
+   },
+   "colours": [
+    "#E03A3E",
+    "#FFD520",
+    "#5A2D81"
+   ]
+  },
+  {
+   "name": "Las Vegas Aces",
+   "abbr": "LasVegasAces",
+   "league": "WNBA",
+   "logoMesh": "LasVegasAces_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_holo_icon_legendary/1022600222_406/1022600222_406-sindri.glb",
+   "primary": "#A7A8AA",
+   "secondary": "#FFFFFF",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Aces_2024-Present_1024.png",
+   "glow": {
+    "r": 3.3091538,
+    "g": 3.32764077,
+    "b": 3.42007518,
+    "a": 1,
+    "i": 2.237
+   },
+   "colours": [
+    "#FFFFFF",
+    "#A7A8AA",
+    "#BA0C2F"
+   ]
+  },
+  {
+   "name": "Los Angeles Sparks",
+   "abbr": "LosAngelesSparks",
+   "league": "WNBA",
+   "logoMesh": "LosAngelesSparks_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_skyline_ultimate/23ba3e8d-dd2e-4e84-8578-550b72ce6d6d/23ba3e8d-dd2e-4e84-8578-550b72ce6d6d-sindri.glb",
+   "primary": "#FDB927",
+   "secondary": "#552583",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/LASparks_Primary_Icon_1024.png",
+   "glow": {
+    "r": 5.301759,
+    "g": 3.87678,
+    "b": 0.8172672,
+    "a": 1,
+    "i": 2.4178
+   },
+   "colours": [
+    "#FDB927",
+    "#552583"
+   ]
+  },
+  {
+   "name": "Minnesota Lynx",
+   "abbr": "MinnesotaLynx",
+   "league": "WNBA",
+   "logoMesh": "MinnesotaLynx_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_wnba_2025_common/0c83a058-cff7-4ce4-93e5-ee2be85442ea/0c83a058-cff7-4ce4-93e5-ee2be85442ea-sindri.glb",
+   "primary": "#266092",
+   "secondary": "#79BC43",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/MLynx_Primary_Icon_1024.png",
+   "glow": {
+    "r": 1.05008209,
+    "g": 2.652839,
+    "b": 4.034526,
+    "a": 1,
+    "i": 2.8169
+   },
+   "colours": [
+    "#266092",
+    "#79BC43"
+   ]
+  },
+  {
+   "name": "New York Liberty",
+   "abbr": "NewYorkLiberty",
+   "league": "WNBA",
+   "logoMesh": "NewYorkLiberty_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_rookie_debut_common/88a83f77-85ec-4ae8-8d7b-7822a575929c/88a83f77-85ec-4ae8-8d7b-7822a575929c-sindri.glb",
+   "primary": "#86CEBC",
+   "secondary": "#C47C5A",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/NY_Liberty_Primary_Icon_1024.png",
+   "glow": {
+    "r": 2.69571352,
+    "g": 4.14415646,
+    "b": 3.78204584,
+    "a": 1,
+    "i": 2.3589
+   },
+   "colours": [
+    "#86CEBC",
+    "#C47C5A"
+   ]
+  },
+  {
+   "name": "Phoenix Mercury",
+   "abbr": "PHO",
+   "league": "WNBA",
+   "logoMesh": "PHO_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_rookie_debut_common/44d3bfcd-fd27-4c10-a05b-dd6d145d6446/44d3bfcd-fd27-4c10-a05b-dd6d145d6446-sindri.glb",
+   "primary": "#E56020",
+   "secondary": "#1D1160",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/PMercury_Primary_Icon_1024.png",
+   "glow": {
+    "r": 9.591615,
+    "g": 4.020939,
+    "b": 1.340313,
+    "a": 1,
+    "i": 3.4169
+   },
+   "colours": [
+    "#E56020",
+    "#1D1160"
+   ]
+  },
+  {
+   "name": "Portland Fire",
+   "abbr": "POR",
+   "league": "WNBA",
+   "logoMesh": "POR_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_level_up_rare/d8abdf8b-758c-4a93-a929-8ab64c0db31c/d8abdf8b-758c-4a93-a929-8ab64c0db31c-sindri.glb",
+   "primary": "#FF0099",
+   "secondary": "#CEE5EB",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/Portland_Fire_Primary_Icon_1024.png",
+   "glow": {
+    "r": 3.732222,
+    "g": 0,
+    "b": 2.23933315,
+    "a": 1,
+    "i": 1.9
+   },
+   "colours": [
+    "#FF0099",
+    "#CEE5EB"
+   ]
+  },
+  {
+   "name": "Seattle Storm",
+   "abbr": "SeattleStorm",
+   "league": "WNBA",
+   "logoMesh": "SeattleStorm_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/7_2025_wnba_playoffs_common/6cd5627e-b91f-40c1-bb71-ef10419d82ae/6cd5627e-b91f-40c1-bb71-ef10419d82ae-sindri.glb",
+   "primary": "#2C5235",
+   "secondary": "#FEE11A",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/SStorm_Primary_Icon_1024.png",
+   "glow": {
+    "r": 1.47631121,
+    "g": 3.35685039,
+    "b": 1.98599,
+    "a": 1,
+    "i": 2.164
+   },
+   "colours": [
+    "#2C5235",
+    "#FEE11A"
+   ]
+  },
+  {
+   "name": "Toronto Tempo",
+   "abbr": "TOR",
+   "league": "WNBA",
+   "logoMesh": "TOR_Logo_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/8_wnba_rookie_ultimate_2026_ultimate/a41c2598-78d8-44de-8403-cd9ae50ea7d7/a41c2598-78d8-44de-8403-cd9ae50ea7d7-sindri.glb",
+   "primary": "#441E36",
+   "secondary": "#B3C7E7",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/TTempo_Primary_Icon_1024.png",
+   "glow": {
+    "r": 0.9952592,
+    "g": 0.439084947,
+    "b": 0.7903529,
+    "a": 1,
+    "i": 1.9
+   },
+   "colours": [
+    "#B3C7E7",
+    "#6F263D"
+   ]
+  },
+  {
+   "name": "Washington Mystics",
+   "abbr": "WashingtonMystics",
+   "league": "WNBA",
+   "logoMesh": "WashingtonMystics_Center",
+   "glb": "https://assets.nbatopshot.com/recipes/9_wnba_signature_series_ultimate/1022600234_329/1022600234_329-sindri.glb",
+   "primary": "#E03A3E",
+   "secondary": "#C4CED4",
+   "logoImage": "https://assets-nbatopshot.s3.us-west-2.amazonaws.com/team-logos/sindri/WNBATeamsLogos_2011_Washington-Mystics_1024.png",
+   "glow": {
+    "r": 5.388566,
+    "g": 1.39525378,
+    "b": 1.4914782,
+    "a": 1,
+    "i": 2.6169
+   },
+   "colours": [
+    "#E03A3E",
+    "#0C2340",
+    "#FFFFFF"
+   ]
+  }
+ ],
+ "digits": {
+  "0": "https://assets.nbatopshot.com/recipes/7_fresh_threads_anthology/fdf7c1b5-8964-4bc5-9bda-b7fd3dec28a9/fdf7c1b5-8964-4bc5-9bda-b7fd3dec28a9-sindri.glb",
+  "1": "https://assets.nbatopshot.com/recipes/9_rookie_debut_common/18/0022600003_816/0022600003_816-sindri.glb",
+  "2": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/49ffe270-0044-4e21-bbce-11b6901d35a8/49ffe270-0044-4e21-bbce-11b6901d35a8-sindri.glb",
+  "3": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/21/b76a4113-2be3-4ad6-ba84-6654cada75fb/b76a4113-2be3-4ad6-ba84-6654cada75fb-sindri.glb",
+  "4": "https://assets.nbatopshot.com/recipes/7_fresh_threads_anthology/fdf7c1b5-8964-4bc5-9bda-b7fd3dec28a9/fdf7c1b5-8964-4bc5-9bda-b7fd3dec28a9-sindri.glb",
+  "5": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/3036b3b8-c779-41ce-a24e-d6959226433a/3036b3b8-c779-41ce-a24e-d6959226433a-sindri.glb",
+  "6": "https://assets.nbatopshot.com/recipes/8_base_set_common/546846a6-cdbd-4280-b111-7e31a147a41f/546846a6-cdbd-4280-b111-7e31a147a41f-sindri.glb",
+  "7": "https://assets.nbatopshot.com/recipes/9_rookie_debut_common/18/0022600003_816/0022600003_816-sindri.glb",
+  "8": "https://assets.nbatopshot.com/recipes/8_around_the_world_common/19/1b165b4e-b362-4d03-ad53-a722c2036b98/1b165b4e-b362-4d03-ad53-a722c2036b98-sindri.glb",
+  "9": "https://assets.nbatopshot.com/recipes/8_top_shot_this_playoffs_edition_fandom/21/cf7e4aa7-2611-41d6-9efd-7ad9417a5334/cf7e4aa7-2611-41d6-9efd-7ad9417a5334-sindri.glb"
+ }
+}
