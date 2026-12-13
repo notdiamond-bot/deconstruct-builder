@@ -204,3 +204,9 @@ The Colors panel has eyedropper buttons beside each colour well where the browse
 - **Cage stays on the front.** Each face clip moves the glow cage (`b_cageSubTransform` and the `sb_cage*` corners, under `b_root`) round to frame that face. On every face view except Player, `update` blends those bones to where PlayerView leaves them (sampled from the clip's last keyframe), so the cage stays on the front side while the cube turns. It blends in and out over 0.35 s.
 - **Editing shows the face.** `ViewerHandle.show(id)` acts like clicking a view chip unless that view is already up. Front image, brightness, backdrop, name and signature bring up Player; Set Cover brings up Score; the jersey number and its finish bring up Serial; the logo finish brings up Jersey.
 - **Ball-center chassis** (Rare Blockchain, Hardcourt, Galactic and Omega): the ball comes with a gold arrow (`b_logoArrowTransforms` / `Arrows`). `setCenterLogo` hides it along with the ball when a team logo takes the center, and shows it again with the ball.
+
+## Hosting
+
+- **Repo:** github.com/notdiamond-bot/deconstruct-builder (private), branch `main`.
+- **Site:** https://deconstruct-builder.vercel.app, a Vercel project `deconstruct-builder` on the rjdiamond account (Vite preset, no environment variables). `.vercel/` holds the local link and is gitignored.
+- **Deploying:** `vercel deploy --prod` from this folder. Pushes to GitHub don't deploy yet: Vercel couldn't link the repo because the Vercel account has no GitHub login connection for notdiamond-bot. Once one is added (Vercel → Account Settings → Authentication), run `vercel git connect` and every push to `main` deploys.
