@@ -155,7 +155,7 @@ The front image (`front`) is a local blob URL and never enters the link.
 All exports render square from the home framing, at 1:1 pixel ratio and 0.86× the home camera distance. While a render runs, the stage dims under a "Saving…" pill, and the canvas keeps `object-fit: contain`, so the square buffer never looks stretched.
 
 - **Save Snapshot:** the view as it is now, as a PNG.
-- **Video Render:** Idle and Turntable record one seamless pass of their loop. Cinematic plays `Complete` through and settles. Recording uses `MediaRecorder` on `canvas.captureStream(30)`, as MP4/H.264 where supported and WebM otherwise, at 1080². It records in real time, so the tab must stay in front.
+- **Video Render:** Idle and Turntable record one seamless pass of their loop. Cinematic plays `Complete` through and settles. Recording uses `MediaRecorder` on `canvas.captureStream(30)` where it can write MP4/H.264 (Chrome, Safari). Where it can't (Firefox), `encodeMp4` in Viewer3D encodes the rendered frames with WebCodecs `VideoEncoder` (H.264) and wraps them with `mp4-muxer`. WebM is the last fallback. All at 1080². It records in real time, so the tab must stay in front.
 - **Still Images:** Front, Player, Cover, Logo and Number, as 1440² PNGs taken after each view settles and squares. "Transparent Background" drops the scene background; the floor stays.
 
 ---
@@ -181,7 +181,7 @@ Below 1180 px the render goes on top and the panels sit side by side; below 720 
   - Confirm you're comfortable streaming Top Shot's models and team logos on a public site. Everything loads from their CDN and nothing is rehosted, but the site still displays their assets and team marks.
   - Add your own favicon, social preview image and analytics.
   - Code-split three.js if first-load size matters (Vite warns about the 500 kB chunk).
-  - Test MP4 recording in Safari and Firefox. Both may fall back to WebM or lack `captureStream` support.
+  - Confirm Firefox's WebCodecs MP4 path on a real Firefox (tested in Chromium with MP4 recording forced off).
 
 ---
 

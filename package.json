@@ -11,6 +11,7 @@
     "data:parts": "python3 scripts/build_builder.py && python3 scripts/build_designs.py && python3 scripts/build_team_colours.py"
   },
   "dependencies": {
+    "mp4-muxer": "^5.2.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "three": "^0.186.1"

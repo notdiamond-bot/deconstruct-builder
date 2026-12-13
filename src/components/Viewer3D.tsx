@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { Muxer, ArrayBufferTarget } from 'mp4-muxer'
 import type { MomentScene } from '../lib/types'
 import type { InteractiveScene, ViewDef } from '../lib/sindri'
 
@@ -167,7 +168,28 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       // A loop records one pass; a one-shot (Cinematic) plays through and settles.
       const secs = once ? im.settleSeconds(id) + 0.6 : im.loopSeconds(id)
       if (!secs) { resolve(null); return }
-      const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
+      const mp4 = ['video/mp4;codecs=avc1', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t))
+      if (!mp4) {
+        // Firefox's recorder only writes WebM: encode H.264 with WebCodecs
+        // and wrap it in an MP4 ourselves. Falls back to WebM without it.
+        encodeMp4(px).then(enc => {
+          if (!enc) return recordWebm()
+          const t0 = performance.now()
+          let next = 0
+          reset(im, id)
+          capture = now => {
+            const us = (now - t0) * 1000
+            if (us >= secs * 1e6) { capture = null; enc.finish().then(resolve); return }
+            if (us + 1000 < next) return
+            enc.add(renderer.domElement, us)
+            next += 1e6 / 30
+          }
+        })
+        return
+      }
+      recordWebm()
+      function recordWebm() {
+      const type = mp4 || ['video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
       const rec = new MediaRecorder(renderer.domElement.captureStream(30), { mimeType: type, videoBitsPerSecond: 14e6 })
       const chunks: Blob[] = []
       rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
@@ -177,6 +199,7 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       reset(im, id)
       rec.start()
       setTimeout(() => rec.stop(), secs * 1000)
+      }
     })).then(b => b ?? null)
     stillRef.current = (id, px = 1440, transparent = false) => atSize(px, async im => {
       reset(im, id)
@@ -190,6 +213,7 @@ export const Viewer3D = forwardRef<ViewerHandle, {
     }).then(u => u ?? null)
 
     let t = 0
+    let capture: ((now: number) => void) | null = null
     let last = performance.now()
     let raf = 0
     const frame = (now: number) => {
@@ -207,6 +231,7 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       }
       controls.update()
       composer.render()
+      capture?.(now)
       raf = requestAnimationFrame(frame)
     }
 
@@ -321,3 +346,35 @@ export const Viewer3D = forwardRef<ViewerHandle, {
     </div>
   )
 })
+
+/** An H.264 MP4 encoder built on WebCodecs, or null where the browser can't. */
+async function encodeMp4(px: number) {
+  if (typeof VideoEncoder === 'undefined') return null
+  const base = { width: px, height: px, bitrate: 14e6, framerate: 30 }
+  let config: VideoEncoderConfig | undefined
+  for (const codec of ['avc1.640033', 'avc1.4d0033', 'avc1.42e033', 'avc1.640028', 'avc1.42001f']) {
+    const c = { ...base, codec, avc: { format: 'avc' as const } }
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break } } catch { /* try the next */ }
+  }
+  if (!config) return null
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: px, height: px, frameRate: 30 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' })
+  let failed = false
+  const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: () => { failed = true } })
+  encoder.configure(config)
+  let n = 0
+  return {
+    add(canvas: HTMLCanvasElement, us: number) {
+      if (failed) return
+      const f = new VideoFrame(canvas, { timestamp: Math.round(us), duration: Math.round(1e6 / 30) })
+      encoder.encode(f, { keyFrame: n++ % 60 === 0 })
+      f.close()
+    },
+    async finish(): Promise<Blob | null> {
+      try { await encoder.flush() } catch { failed = true }
+      encoder.close()
+      if (failed || !n) return null
+      muxer.finalize()
+      return new Blob([muxer.target.buffer], { type: 'video/mp4' })
+    },
+  }
+}
