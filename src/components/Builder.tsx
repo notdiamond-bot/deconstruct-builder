@@ -23,7 +23,7 @@ interface BuilderData { donors: Donor[]; teams: Team[]; digits: Record<string, s
 const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 // Every setting but the image rides in the URL, so a build is a link.
 const DEFAULTS = {
-  tier: 'Rare', sub: '20', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', name: 'Your Name', number: '23',
+  tier: 'Rare', sub: '20', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Your Name', number: '23',
   lead: '',
   backdrop: 'galactic', bright: '1', sig: '', sigfont: 'dafoe',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
@@ -143,6 +143,7 @@ export default function Builder() {
       L.team && s.setTeam(L.team, L.palette, L.zones),
       L.data && s.setNumber(c.number, L.data.digits),
       L.team && s.ballCenter && s.setCenterLogo(c.center !== 'ball', L.team),
+      L.team && c.side === '1' && s.setSideLogo(true, L.team),
     ].map(p => (p ? p.catch(() => {}) : null)))
     return { scene: m, kind: 'sindri' }
   }, [donor])
@@ -165,6 +166,11 @@ export default function Builder() {
     if (!scene || !team || !scene.custom.ballCenter) return
     scene.custom.setCenterLogo(cfg.center !== 'ball', team).catch(() => {})
   }, [scene, team, cfg.center])
+
+  useEffect(() => {
+    if (!scene || !team) return
+    scene.custom.setSideLogo(cfg.side === '1', team).catch(() => {})
+  }, [scene, team, cfg.side])
 
   useEffect(() => { scene?.custom.setGlow(glow, cfg.pulse === '1') }, [scene, glow, cfg.pulse])
 
@@ -321,6 +327,13 @@ export default function Builder() {
                 </div>
               </label>
             )}
+            <label>Side Logo
+              <div className="seg">
+                <button type="button" aria-pressed={cfg.side !== '1'} onClick={() => onCover('side', '0')}>Off</button>
+                <button type="button" aria-pressed={cfg.side === '1'} onClick={() => onCover('side', '1')}>On</button>
+              </div>
+            </label>
+            {cfg.side === '1' && cfg.cover && <p className="hint">The logo sits over the cover text. Clear the text for a clean logo.</p>}
           </Section>
 
           <Section title="Signature" step={4} closed>

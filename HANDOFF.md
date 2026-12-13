@@ -85,8 +85,9 @@ Shared CDN helpers live in `scripts/topshot.py` (`get`, `glb_header`, `folder`, 
 | `setGlassFace(face, tex)` | Printed glass panels: Player, Jersey, Score, Category, Legal, None |
 | `setIdleGlassFace('Player')` | Idle asks for `None`, which the Serial face also uses. This remaps it during `Interactive_Idle` only. |
 | `setFacePanel(tex)` | The floor's `Face_Panel_Texture` (a donor legal render with a team mark) |
-| `setTeam(team, palette, zones)` | Swaps the logo mesh in (the donor logo stays hidden until it lands), then colours each zone |
+| `setTeam(team, palette, zones)` | Swaps the logo mesh in (the donor logo stays hidden until it lands), then colours each zone. Side logos on the cover face (`Team_Logo_Side*_MODEL`: Base Set / Club Collection, Metallic Gold LE, Holo Icon, Skyline) are hidden. |
 | `setNumber(n, digits)` | Digit meshes from donors. One digit centres on `Number_Single_Pos`. Wire names come with or without `_MODEL`. |
+| `setSideLogo(on, team)` | The team's 3D logo laid flat on the cover face under `b_logoPanel`, where Base Set seats its own (every chassis has the bone). Fitted to 0.67 wide, 0.0115 deep. Takes the chassis's logo material (Rare gold, Legendary pearlescent); Common's graphite becomes satin silver. |
 | `setCenterLogo(on, team)` | Common chassis hold a generic `Ball`: replaced by the team logo |
 | `setGlow(strength, pulse)` | Scales every team-colour light, with an optional breathing pulse |
 | `setFoil({ ramp, amount, speed })` | Foil over the custom art |
@@ -129,6 +130,7 @@ The holo shader looks the foil up along a colour ramp by view angle. Ours are dr
 | `team`, `colour` | Minnesota Timberwolves, 0 | Team, and which palette colour leads |
 | `lead` | (none) | Custom lead hex (Colors panel picker or eyedropper). Goes first; the team's colours mix in behind it. Cleared when a team swatch or a new team is picked. |
 | `center` | logo | `ball` keeps a Common chassis's basketball |
+| `side` | 0 | 1 = team logo on the cover face (Side Logo toggle) |
 | `name`, `number` | Your Name, 23 | Glass name; 1–2 digit jersey number |
 | `backdrop` | galactic | galactic, spotlight, wash or none: drawn behind a front image with a transparent background |
 | `bright` | 1 | Front image brightness, 0.4–1.6. Double-click the slider to reset; never applied to the backdrop. |

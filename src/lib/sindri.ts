@@ -89,6 +89,8 @@ export interface Customizer {
   ballCenter: boolean
   /** On a ball-center chassis: show the team's 3D logo there instead (true) or the ball. */
   setCenterLogo(on: boolean, team: { glb: string }): Promise<void>
+  /** The team's logo laid flat on the cover face (b_logoPanel), as Base Set does. */
+  setSideLogo(on: boolean, team: { glb: string }): Promise<void>
   /** Whether this chassis has both jersey-number slots. */
   twoDigit: boolean
 }
@@ -704,6 +706,8 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   }
   // ── Glow, finishes ──────────────────────────────────────────────────────
   let teamPaints: ((k: number) => void)[] = []
+  let sideSilver: THREE.MeshStandardMaterial | undefined
+  let sideReq = 0
   let glowStrength = 1, glowPulse = false
   const finishes: Record<'logo' | 'number', Finish> = { logo: 'original', number: 'original' }
   // Team and custom finishes are tinted metal, one tint per part.
@@ -730,7 +734,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   }
   const applyFinish = (part: 'logo' | 'number') => {
     const nodes = part === 'logo'
-      ? [byName('Team_Logo_Center_MODEL'), byName('Builder_Center_Logo')]
+      ? [byName('Team_Logo_Center_MODEL'), byName('Builder_Center_Logo'), byName('Builder_Side_Logo')]
       : [byName('Number_Left_Base_MODEL'), byName('Number_Right_Base_MODEL')]
     const f = finishes[part]
     for (const n of nodes) n?.traverse(o => {
@@ -858,6 +862,10 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       // logo is in, and left hidden if that fails.
       const logoNode = byName('Team_Logo_Center_MODEL')
       if (logoNode) logoNode.visible = false
+      // Some set designs (Base Set, Metallic Gold LE, Holo Icon, Skyline)
+      // print the donor's logo on the cover face too: Team_Logo_Side_MODEL,
+      // or Team_Logo_Side1/2/…_MODEL. That face carries our cover, so they go.
+      root.traverse(o => { if (/^Team_Logo_Side\d*_MODEL$/.test(o.name)) o.visible = false })
       const g = await parts(team.glb, renderer)
       const donorLogo = g.scene.getObjectByName('Team_Logo_Center_MODEL')
       if (logoNode && donorLogo) { swapGeometry(logoNode, donorLogo); logoNode.visible = true }
@@ -1014,6 +1022,52 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
         holder.add(mesh)
       }
       ball.parent.add(holder)
+      if (finishes.logo !== 'original') applyFinish('logo')
+    },
+    async setSideLogo(on, team) {
+      const panel = byName('b_logoPanel')
+      if (!panel) return
+      // A later call wins: a slow logo load never lands after Off.
+      const req = ++sideReq
+      panel.getObjectByName('Builder_Side_Logo')?.removeFromParent()
+      if (!on) return
+      const g = await parts(team.glb, renderer)
+      const src = g.scene.getObjectByName('Team_Logo_Center_MODEL')
+      if (!src || req !== sideReq) return
+      // Lay the team's 3D logo flat where Base Set seats its side logo: under
+      // b_logoPanel, turned onto the cover face, 0.67 wide and 0.0115 deep,
+      // its back on the panel. It takes the chassis's own logo material, so
+      // Rare reads gold and Legendary pearlescent, like the sets that ship one.
+      // Common's graphite (Base Set's side material too) all but vanishes on
+      // the dark fabric: there it takes a satin silver.
+      let look = meshesOf(byName('Team_Logo_Center_MODEL'))[0]?.material || meshesOf(byName('Ball'))[0]?.material
+      const nameOf = (m: unknown) => (Array.isArray(m) ? m[0]?.name : (m as THREE.Material | undefined)?.name) || ''
+      if (/GRAPHITE/i.test(nameOf(look))) {
+        if (!sideSilver) {
+          sideSilver = new THREE.MeshStandardMaterial({ color: 0x7d838c, metalness: 0.9, roughness: 0.45 })
+          sideSilver.envMapIntensity = 1.1
+          disposables.push(sideSilver)
+        }
+        look = sideSilver
+      }
+      const inner = new THREE.Group()
+      for (const m of meshesOf(src)) {
+        const mesh = new THREE.Mesh(m.geometry, look || m.material)
+        if (m !== src) { mesh.position.copy(m.position); mesh.quaternion.copy(m.quaternion); mesh.scale.copy(m.scale) }
+        inner.add(mesh)
+      }
+      inner.updateMatrixWorld(true)
+      const box = new THREE.Box3().setFromObject(inner)
+      const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3())
+      const k = 0.671 / Math.max(size.x, size.y, 1e-4), kz = 0.0115 / Math.max(size.z, 1e-4)
+      inner.scale.set(k, k, kz)
+      inner.position.set(-mid.x * k, -mid.y * k, -box.min.z * kz)
+      const holder = new THREE.Group()
+      holder.name = 'Builder_Side_Logo'
+      holder.position.set(0.04, 0, 0)
+      holder.quaternion.set(0, Math.SQRT1_2, 0, Math.SQRT1_2)
+      holder.add(inner)
+      panel.add(holder)
       if (finishes.logo !== 'original') applyFinish('logo')
     },
     setVideo(url) {
