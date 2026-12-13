@@ -27,7 +27,7 @@ function texture(c: HTMLCanvasElement) {
 }
 
 async function fonts() {
-  try { await Promise.all([document.fonts.load('600 96px "Barlow Condensed"'), document.fonts.load('700 96px "Barlow Condensed"')]) } catch { /* fallback faces */ }
+  try { await Promise.all([document.fonts.load('600 96px "Barlow Condensed"'), document.fonts.load('700 96px "Barlow Condensed"'), document.fonts.load('400 96px "Russo One"')]) } catch { /* fallback faces */ }
 }
 
 function fitText(g: CanvasRenderingContext2D, text: string, font: (px: number) => string, maxW: number, start: number) {
@@ -272,7 +272,12 @@ export const coverGain = (bright: number) => 1.2 * bright
  * `bright` scales the letters (via the material's glow, coverGain); the waves
  * and floor are drawn down by the same factor so only the letters change.
  */
-export async function ledBoard(palette: string[], text: string, style: LedStyle, bright = 1, onMesh = false): Promise<LedBoard> {
+/**
+ * `metal`: the jersey number's finish colour (gold, chrome, a tint). The
+ * letters take it as a metal gradient so cover and number match; without
+ * it they're the pale lead colour, like the number's own finish.
+ */
+export async function ledBoard(palette: string[], text: string, style: LedStyle, bright = 1, onMesh = false, metal?: string): Promise<LedBoard> {
   const bgK = 1 / coverGain(bright)
   await fonts()
   // Empty text is allowed: a plain board (or plain fabric).
@@ -298,9 +303,9 @@ export async function ledBoard(palette: string[], text: string, style: LedStyle,
   const ticker = style === 'ticker'
   const MW = ticker ? N * 3 : N
   const mask = canvas(MW * 8, N * 8), mg = mask.getContext('2d')!
-  // Set like the name on the glass: Barlow Condensed, upright, tracked open
-  // (bolder, so it carries at cover size).
-  const font = (px: number) => `700 ${px}px "Barlow Condensed", sans-serif`
+  // Set like the jersey numerals: Russo One, a heavy rounded-square block
+  // close to the 3D digits, upright, tracked open.
+  const font = (px: number) => `400 ${px}px "Russo One", "Barlow Condensed", sans-serif`
   const track = (g: CanvasRenderingContext2D, px: number) => { (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(px * 0.04)}px` }
   mg.textBaseline = 'middle'
   mg.textAlign = 'center'
@@ -346,19 +351,28 @@ export async function ledBoard(palette: string[], text: string, style: LedStyle,
     lt.shadowColor = 'rgba(0,0,0,0.85)'
     lt.shadowBlur = 18 * u
     lt.shadowOffsetY = 6 * u
-    lt.strokeStyle = css(tint(lead, 0.82))
+    const face = metal ? hex(metal) : null
+    lt.strokeStyle = css(face ? tint(face, 0.6) : tint(lead, 0.82))
     lt.lineWidth = 15 * u
     lt.strokeText(word, tx, y0)
     lt.restore()
     const m = lt.measureText(word)
     const top = y0 - m.actualBoundingBoxAscent, bot = y0 + m.actualBoundingBoxDescent
     const fill = lt.createLinearGradient(0, top, 0, bot)
-    fill.addColorStop(0, css(tint(lead, 0.72)))
-    fill.addColorStop(0.55, css(tint(lead, 0.58)))
-    fill.addColorStop(1, css(tint(lead, 0.46)))
+    if (face) {
+      // Polished metal: a bright top, the finish colour, a darker foot.
+      fill.addColorStop(0, css(tint(face, 0.55)))
+      fill.addColorStop(0.45, css(face))
+      fill.addColorStop(0.55, css(shadeC(face, 0.18)))
+      fill.addColorStop(1, css(shadeC(face, 0.4)))
+    } else {
+      fill.addColorStop(0, css(tint(lead, 0.72)))
+      fill.addColorStop(0.55, css(tint(lead, 0.58)))
+      fill.addColorStop(1, css(tint(lead, 0.46)))
+    }
     lt.fillStyle = fill
     lt.fillText(word, tx, y0)
-    lt.strokeStyle = css(shadeC(lead, 0.15))
+    lt.strokeStyle = css(face ? shadeC(face, 0.7) : shadeC(lead, 0.15))
     lt.lineWidth = 6 * u
     lt.strokeText(word, tx, y0)
   }

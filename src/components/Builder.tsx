@@ -27,7 +27,7 @@ const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 const DEFAULTS = {
   tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Your Name', number: '23',
   lead: '',
-  backdrop: 'galactic', bright: '1', sig: '', sigfont: 'dafoe',
+  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
   edges: '', numcol: '', court: '', logocol: '',
   glow: '1', pulse: '0',
@@ -132,7 +132,7 @@ export default function Builder() {
     s.clearVideo()
     s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
-      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh),
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
     ])
     const ramp = foilRamp(L.foil.kind, L.palette)
     preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
@@ -203,7 +203,7 @@ export default function Builder() {
     let live = true, raf = 0
     const timer = setTimeout(() => {
       const lit = Number(cfg.coverlit) || 1
-      ledBoard(palette, cfg.side === '1' ? '' : cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh).then(b => {
+      ledBoard(palette, cfg.side === '1' ? '' : cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh, finishMetal(cfg.numfin, cfg.numtint, lead)).then(b => {
         if (!live) { b.dispose(); return }
         scene.custom.setCover(b.texture, coverGain(lit))
         boardRef.current?.dispose()
@@ -216,7 +216,7 @@ export default function Builder() {
     }, 150)
     return () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit])
+  }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit, cfg.numfin, cfg.numtint])
 
   useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, sigVersion])
   useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [])
@@ -545,6 +545,11 @@ function ColorPick({ value, active, label, onChange }: { value: string; active: 
 /** The metal tint a finish uses: its own pick for Custom, else the lead. */
 function finishTint(finish: string, tint: string, lead: string) {
   return finish === 'custom' ? `#${tint}` : lead
+}
+
+/** The jersey number's finish as one colour, for the cover lettering to match. */
+function finishMetal(finish: string, tint: string, lead: string) {
+  return finish === 'gold' ? '#ffc35a' : finish === 'chrome' ? '#c3c9d2' : finish === 'team' || finish === 'custom' ? finishTint(finish, tint, lead) : undefined
 }
 
 /** Build a texture from settings and hand it to the scene; dispose the last one. */

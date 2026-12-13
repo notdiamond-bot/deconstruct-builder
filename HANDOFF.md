@@ -111,7 +111,7 @@ Each zone follows the lead colour unless it's set. Colours are normalised, then 
 
 ### The LED board (`ledBoard` in `panels.ts`)
 - **On the jersey fabric (all tiers but Ultimate):** the cover takes a clone of the number panel's `NBA_JERSEY` material (tiled mesh and normal map, lit by the scene), so the Score and Serial faces match. `ledBoard(…, onMesh)` then draws a glow map only: black (no glow) with the waves as a soft light and the lettering on top. A shader tweak blanks the fabric under lit pixels so the letters read solid. `scene.custom.coverOnMesh` says which mode a chassis uses. Ultimate has no jersey fabric and keeps the LED board below.
-- **Lettering:** Barlow Condensed 700, upright, tracked 4%, the name's face in bold. Drawn like the jersey numerals.
+- **Lettering:** Russo One (a heavy rounded-square block, the closest Google face to the 3D jersey digits), upright, tracked 4%. Drawn like the jersey numerals. It follows the number finish: `finishMetal` in Builder passes gold, chrome, team or custom as `ledBoard(…, metal)`, drawn as a metal gradient; Original keeps the pale lead colour.
 - **Matrix:** 128 × 128 LEDs, styled like the jersey-number panel. The letters are not bulbs: they're drawn at full resolution on top, like the jersey numerals (pale lead-colour fill lit from above, dark inset line, thin bright rim, drop shadow), at `brightness(0.7)` so the board's glow doesn't bloom them white. The LEDs under them are off. The palette waves run near dark at 20%, over a faint floor in the lead colour so the dot grid stays visible, and the LEDs outlining the letters are off.
 - **Drawing:** each frame writes one colour per LED into a 128² canvas, then draws it onto the 1024² texture twice: smoothly scaled underneath (glow) and pixel-scaled through a dot mask (bulbs). Animated boards tick at about 30 fps.
 - **Styles:** Static, Flow, Pulse, Sparkle, Ticker.
@@ -135,7 +135,7 @@ The holo shader looks the foil up along a colour ramp by view angle. Ours are dr
 | `center` | logo | `ball` keeps a Common chassis's basketball |
 | `side` | 0 | 1 = team logo on the cover face (Side Logo toggle). Hides the cover text. Follows the logo finish. |
 | `name`, `number` | Your Name, 23 | Glass name; 1–2 digit jersey number |
-| `backdrop` | galactic | galactic, spotlight, wash or none: drawn behind a front image with a transparent background |
+| `backdrop` | none | galactic, spotlight, wash or none: drawn behind a front image with a transparent background |
 | `bright` | 1 | Front image brightness, 0.4–1.6. Double-click the slider to reset; never applied to the backdrop. |
 | `sig`, `sigfont` | (none), dafoe | Typed signature, printed on the Player glass with the name. Faces (`SIG_FONTS` in panels.ts): dafoe (Brush), herr (Classic), delafield (Elegant), apple (Pen), zeyada (Quick). A drawn signature stays local. |
 | `cover`, `led`, `coverlit` | DECONSTRUCT, static, 1 | Cover text (empty = no text, plain fabric or board), animation and Text Glow 0.5–2 (`coverGain` = 1.2 × it drives the panel's emission; the waves are drawn down by the same factor so only the letters change) |
