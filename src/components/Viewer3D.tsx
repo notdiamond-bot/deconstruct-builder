@@ -182,6 +182,7 @@ export const Viewer3D = forwardRef<ViewerHandle, {
           for (let i = 0; i < n; i++) {
             setClock(t0 + i / 30)
             im.update(i ? 1 / 30 : 0)
+            panToShift()
             controls.update()
             runTickers()
             composer.render()
@@ -220,6 +221,20 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       return url
     }).then(u => u ?? null)
 
+    // Pan the camera sideways as the playing clip asks, so a view that sits
+    // off to one side (Turntable, Cinematic) is centred.
+    let panned = 0
+    const right = new THREE.Vector3()
+    const panToShift = () => {
+      const s = moment && 'shift' in moment ? (moment as InteractiveScene).shift() : 0
+      const d = s - panned
+      if (Math.abs(d) < 1e-6) return
+      right.setFromMatrixColumn(camera.matrixWorld, 0).normalize()
+      camera.position.addScaledVector(right, d)
+      controls.target.addScaledVector(right, d)
+      panned = s
+    }
+
     let t = 0
     let offline = false
     let last = performance.now()
@@ -238,6 +253,7 @@ export const Viewer3D = forwardRef<ViewerHandle, {
         // Paused: hold the pose but keep pushing edits (panels, art) through.
         (moment as InteractiveScene).update(0)
       }
+      panToShift()
       controls.update()
       runTickers()
       composer.render()
@@ -282,7 +298,7 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       controls.maxDistance = dist * 3
       // The framing to return to on a hard reset (undoes any orbit / zoom).
       const homePos = camera.position.clone(), homeTarget = c.clone()
-      home.current = () => { camera.position.copy(homePos); controls.target.copy(homeTarget); controls.update() }
+      home.current = () => { camera.position.copy(homePos); controls.target.copy(homeTarget); panned = 0; controls.update() }
       t = 0
       if ('setView' in m) {
         // Top Shot's model: views are clips. Start the way their viewer does.

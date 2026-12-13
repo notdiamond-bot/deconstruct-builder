@@ -56,6 +56,8 @@ export interface InteractiveScene extends MomentScene {
   loopSeconds(id: string): number
   /** Seconds until a one-shot view has settled and squared. */
   settleSeconds(id: string): number
+  /** How far (world units, along the camera's right) to pan so the playing clip sits centred on average. */
+  shift(): number
 }
 
 /** Live edits for the Builder: swap art, panels, team and number on a loaded scene. */
@@ -624,6 +626,48 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     listeners.forEach(f => f(id === 'intro' ? 'idle' : id))
     advance()
     snapNext = false
+    // A hard start is a cut: frame the new clip straight away.
+    if (hard) shiftNow = shiftFor.get(currentClip) ?? 0
+  }
+
+  // ── Centring clips that drift ────────────────────────────────────────────
+  // The camera is framed on idle. Turntable sits the cube a little right of
+  // that, and the Complete cinematic swings it left then further right, so
+  // both read off-centre. Each is sampled once; while it plays the camera
+  // pans so the cube body is centred on average (its moves are kept).
+  const shiftFor = new Map<string, number>()
+  let shiftNow = 0
+  const measureShift = (camera: THREE.Camera) => {
+    const body = root.getObjectByName('b_rotation')
+    const saved: [THREE.Object3D, THREE.Vector3, THREE.Quaternion, THREE.Vector3, boolean][] = []
+    root.traverse(o => saved.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o.visible]))
+    camera.updateMatrixWorld(true)
+    const view = camera.matrixWorldInverse.clone()
+    const probe = new THREE.AnimationMixer(root)
+    const box = new THREE.Box3(), c = new THREE.Vector3()
+    for (const name of ['Turntable', 'Complete']) {
+      const clip = clips.get(name)
+      if (!clip) continue
+      const a = probe.clipAction(clip)
+      a.reset().play()
+      // A pan p moves a point at camera-space (x, z) to (x - p) / -z on
+      // screen; the p that zeroes its mean is mean(x/-z) / mean(1/-z).
+      let sx = 0, sw = 0
+      for (let t = 0; t < clip.duration; t += 1 / 15) {
+        probe.setTime(t)
+        root.updateMatrixWorld(true)
+        if (body) box.setFromObject(body); else box.copy(focus())
+        box.getCenter(c).applyMatrix4(view)
+        if (c.z >= -1e-3) continue
+        sx += c.x / -c.z; sw += 1 / -c.z
+      }
+      a.stop()
+      if (sw) shiftFor.set(name, sx / sw)
+    }
+    probe.stopAllAction()
+    probe.uncacheRoot(root)
+    for (const [o, p, q, sc, v] of saved) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); o.visible = v }
+    root.updateMatrixWorld(true)
   }
 
   let time = 0
@@ -660,6 +704,8 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       for (const m of extras.get(currentClip)?.glassMarkers || []) if (m.time > lastClipTime && m.time <= t) setFace(m.face, m.mode)
       lastClipTime = t
     }
+    const want = shiftFor.get(currentClip) ?? 0
+    shiftNow += (want - shiftNow) * Math.min(1, dt * 3)
     if (glass.lerp < 1) glass.lerp = Math.min(1, glass.lerp + dt * 2.5)
     videoAlpha += (videoTarget - videoAlpha) * Math.min(1, dt * 4)
     ctx.time = time
@@ -1139,6 +1185,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     custom,
     attachCamera: c => {
       cam = c
+      measureShift(c)
       // Idle's square-front pose, measured once at idle frame 0 from home.
       const rest = action('Interactive_Idle')
       if (!rest) return
@@ -1154,6 +1201,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       return (loop && clips.get(loop.clip)?.duration) || 0
     },
     settleSeconds: id => (SEQ[id]?.steps.filter(s => !s.loop).reduce((t, s) => t + (clips.get(s.clip)?.duration || 0), 0) || 0) + 0.5,
+    shift: () => shiftNow,
     pose: () => {},
     focus,
     dispose() {
