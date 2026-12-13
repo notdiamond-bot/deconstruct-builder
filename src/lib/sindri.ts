@@ -65,6 +65,8 @@ export interface Customizer {
   /** Set-art cover panel. */
   /** `gain`: how strongly the LED cover lights itself (panels.coverGain). */
   setCover(tex: THREE.Texture | null, gain?: number): void
+  /** The cover takes the jersey panel's fabric; its board should be a glow map only (ledBoard onMesh). */
+  coverOnMesh: boolean
   /** A printed glass panel: Player, Jersey, Score, Category, Legal, None. */
   setGlassFace(face: string, tex: THREE.Texture | null): void
   /** Logo mesh from the team's .glb; colours from `palette`, lead colour first. */
@@ -435,7 +437,8 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     for (const tr of pv?.tracks || []) {
       const dot = tr.name.lastIndexOf('.')
       const node = tr.name.slice(0, dot), prop = tr.name.slice(dot + 1)
-      if (!/^s?b_cage/.test(node) || /^b_cageRoot$/.test(node)) continue
+      // The cage and the glass (which carries the name) stay on the front.
+      if (!/^(s?b_cage|b_glass)/.test(node) || /^b_cageRoot$/.test(node)) continue
       const o = root.getObjectByName(node)
       if (!o) continue
       const v = (tr as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant().evaluate(pv!.duration)
@@ -460,6 +463,9 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     // cinematic…) it shows idleFace instead; the number face (NFT) and the
     // video holds keep their blank panel.
     if (face === 'None' && !/NFT|Video/i.test(clip)) face = idleFace
+    // On face views the glass is held on the front (see cagePin), so it
+    // keeps the front's panel (the name) rather than the presented face's.
+    if (idleFace !== 'None' && SEQ[viewId]?.group === 'face' && viewId !== 'player' && cagePin.length) face = idleFace
     const t = glassFaces.get(face) || null
     if (mode === 'set' || !glass.to) { glass.from = t; glass.to = t; glass.lerp = 1 }
     else if (t !== glass.to) { glass.from = glass.to; glass.to = t; glass.lerp = 0 }
@@ -735,6 +741,14 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     })
   }
 
+  // The jersey-number panel's fabric (NBA_JERSEY on NFT_MODEL), which the
+  // cover copies so the two faces match. Absent on some chassis.
+  let jerseyMat = null as THREE.MeshStandardMaterial | null
+  byName('NFT_MODEL')?.traverse(o => {
+    if (!jerseyMat && o instanceof THREE.Mesh && !Array.isArray(o.material) && o.material instanceof THREE.MeshStandardMaterial && /JERSEY/i.test(o.material.name) && o.material.map) jerseyMat = o.material
+  })
+  let coverMesh: THREE.MeshStandardMaterial | null = null
+
   let dark: THREE.DataTexture | null = null
   const darkPanel = () => {
     if (!dark) {
@@ -748,6 +762,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
 
   const custom: Customizer = {
     twoDigit: !!byName('Number_Left_Base_MODEL'),
+    coverOnMesh: !!jerseyMat,
     setFront(tex) {
       overrideMat(frontMat, tex)
       // Side panels printed with the same image follow it: the greyscale
@@ -771,8 +786,39 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       })
     },
     setCover(tex, gain = 1.2) {
-      // The cover is an LED board: it lights itself.
-      overrideMat(coverMat, tex, gain)
+      if (jerseyMat) {
+        // Dressed like the jersey-number panel: its mesh material (tiled
+        // fabric and normal map, lit by the scene), with the cover's
+        // lettering and light as the glow map on top.
+        root.traverse(o => {
+          // Once swapped the mesh carries our clone; its original says which face it is.
+          if (!(o instanceof THREE.Mesh) || Array.isArray(o.material)) return
+          const orig = (o.userData.coverOrig || o.material) as THREE.Material
+          if (matIndex(orig) !== coverMat && orig !== (coverMat !== undefined ? built.get(coverMat)?.material : undefined)) return
+          o.userData.coverOrig ??= o.material
+          if (!tex) { o.material = o.userData.coverOrig; return }
+          tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true
+          if (!coverMesh) {
+            coverMesh = jerseyMat!.clone()
+            // Where the cover lights (the lettering), the fabric doesn't show
+            // through: the letters read solid, like the numerals.
+            coverMesh.onBeforeCompile = sh => {
+              sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+                diffuseColor.rgb *= 1.0 - clamp(dot(totalEmissiveRadiance, vec3(0.3333)) * 1.6, 0.0, 1.0);`)
+            }
+            coverMesh.customProgramCacheKey = () => 'cover-on-jersey'
+            disposables.push(coverMesh)
+          }
+          coverMesh.emissiveMap = tex
+          coverMesh.emissive.set(0xffffff)
+          coverMesh.emissiveIntensity = 0.85 * gain
+          coverMesh.needsUpdate = true
+          o.material = coverMesh
+        })
+      } else {
+        // The cover is an LED board: it lights itself.
+        overrideMat(coverMat, tex, gain)
+      }
       // Other faces printed with the same set art (Ultimate's crystal number
       // panel) follow it — unless that texture is also the front's, as on
       // Legendary, where faces share one background.

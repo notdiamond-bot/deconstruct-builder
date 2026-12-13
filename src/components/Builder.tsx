@@ -23,7 +23,7 @@ interface BuilderData { donors: Donor[]; teams: Team[]; digits: Record<string, s
 const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 // Every setting but the image rides in the URL, so a build is a link.
 const DEFAULTS = {
-  tier: 'Rare', sub: '21', team: 'New York Knicks', colour: '0', center: 'logo', name: 'Your Name', number: '23',
+  tier: 'Rare', sub: '20', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', name: 'Your Name', number: '23',
   lead: '',
   backdrop: 'galactic', bright: '1', sig: '', sigfont: 'dafoe',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
@@ -126,7 +126,7 @@ export default function Builder() {
     s.clearVideo()
     s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
-      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.cover, c.led as LedStyle, Number(c.coverlit) || 1),
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh),
     ])
     const ramp = foilRamp(L.foil.kind, L.palette)
     preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
@@ -191,7 +191,7 @@ export default function Builder() {
     let live = true, raf = 0
     const timer = setTimeout(() => {
       const lit = Number(cfg.coverlit) || 1
-      ledBoard(palette, cfg.cover, cfg.led as LedStyle, lit).then(b => {
+      ledBoard(palette, cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh).then(b => {
         if (!live) { b.dispose(); return }
         scene.custom.setCover(b.texture, coverGain(lit))
         boardRef.current?.dispose()

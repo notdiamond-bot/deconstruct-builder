@@ -107,6 +107,8 @@ Each zone follows the lead colour unless it's set. Colours are normalised, then 
 - **Face views:** after one settles, the scene root turns about the cube's centre until the face nearest the camera sits flat and upright.
 
 ### The LED board (`ledBoard` in `panels.ts`)
+- **On the jersey fabric (all tiers but Ultimate):** the cover takes a clone of the number panel's `NBA_JERSEY` material (tiled mesh and normal map, lit by the scene), so the Score and Serial faces match. `ledBoard(…, onMesh)` then draws a glow map only: black (no glow) with the waves as a soft light and the lettering on top. A shader tweak blanks the fabric under lit pixels so the letters read solid. `scene.custom.coverOnMesh` says which mode a chassis uses. Ultimate has no jersey fabric and keeps the LED board below.
+- **Lettering:** Barlow Condensed 700, upright, tracked 4%, the name's face in bold. Drawn like the jersey numerals.
 - **Matrix:** 128 × 128 LEDs, styled like the jersey-number panel. The letters are not bulbs: they're drawn at full resolution on top, like the jersey numerals (pale lead-colour fill lit from above, dark inset line, thin bright rim, drop shadow), at `brightness(0.7)` so the board's glow doesn't bloom them white. The LEDs under them are off. The palette waves run near dark at 20%, over a faint floor in the lead colour so the dot grid stays visible, and the LEDs outlining the letters are off.
 - **Drawing:** each frame writes one colour per LED into a 128² canvas, then draws it onto the 1024² texture twice: smoothly scaled underneath (glow) and pixel-scaled through a dot mask (bulbs). Animated boards tick at about 30 fps.
 - **Styles:** Static, Flow, Pulse, Sparkle, Ticker.
@@ -123,15 +125,15 @@ The holo shader looks the foil up along a colour ramp by view angle. Ours are dr
 
 | Key | Default | Setting |
 |---|---|---|
-| `tier`, `sub` | Rare, 21 (Galactic) | Chassis tier and parallel (subedition id) |
-| `team`, `colour` | New York Knicks, 0 | Team, and which palette colour leads |
+| `tier`, `sub` | Rare, 20 (Jukebox) | Chassis tier and parallel (subedition id) |
+| `team`, `colour` | Minnesota Timberwolves, 0 | Team, and which palette colour leads |
 | `lead` | (none) | Custom lead hex (Colors panel picker or eyedropper). Goes first; the team's colours mix in behind it. Cleared when a team swatch or a new team is picked. |
 | `center` | logo | `ball` keeps a Common chassis's basketball |
 | `name`, `number` | Your Name, 23 | Glass name; 1–2 digit jersey number |
 | `backdrop` | galactic | galactic, spotlight, wash or none: drawn behind a front image with a transparent background |
 | `bright` | 1 | Front image brightness, 0.4–1.6. Double-click the slider to reset; never applied to the backdrop. |
 | `sig`, `sigfont` | (none), dafoe | Typed signature, printed on the Player glass with the name. Faces (`SIG_FONTS` in panels.ts): dafoe (Brush), herr (Classic), delafield (Elegant), apple (Pen), zeyada (Quick). A drawn signature stays local. |
-| `cover`, `led`, `coverlit` | DECONSTRUCT, static, 1 | LED cover text, animation and Text Glow 0.5–2 (`coverGain` = 1.2 × it drives the panel's emission; the waves are drawn down by the same factor so only the letters change) |
+| `cover`, `led`, `coverlit` | DECONSTRUCT, static, 1 | Cover text (empty = no text, plain fabric or board), animation and Text Glow 0.5–2 (`coverGain` = 1.2 × it drives the panel's emission; the waves are drawn down by the same factor so only the letters change) |
 | `edges`, `numcol`, `court`, `logocol` | (lead) | Hex colour per zone |
 | `glow`, `pulse` | 1, 0 | Glow strength 0.2–2; pulse on/off |
 | `foil`, `foilamt`, `foilspeed` | off, 0.6, 1 | Foil ramp, strength, speed |
@@ -201,6 +203,7 @@ The Colors panel has eyedropper buttons beside each colour well where the browse
 
 ### Glow cage and auto views
 
+- **Glass stays on the front too.** The glass (`b_glass`, `b_glassRotation`) also slides to the presented face in Top Shot's clips, taking the name with it. It's pinned with the cage, and on those views it keeps the front's panel (the name), so the name never leaves the front and never sits over the cover or number.
 - **Cage stays on the front.** Each face clip moves the glow cage (`b_cageSubTransform` and the `sb_cage*` corners, under `b_root`) round to frame that face. On every face view except Player, `update` blends those bones to where PlayerView leaves them (sampled from the clip's last keyframe), so the cage stays on the front side while the cube turns. It blends in and out over 0.35 s.
 - **Editing shows the face.** `ViewerHandle.show(id)` acts like clicking a view chip unless that view is already up. Front image, brightness, backdrop, name and signature bring up Player; Set Cover brings up Score; the jersey number and its finish bring up Serial; the logo finish brings up Jersey.
 - **Ball-center chassis** (Rare Blockchain, Hardcourt, Galactic and Omega): the ball comes with a gold arrow (`b_logoArrowTransforms` / `Arrows`). `setCenterLogo` hides it along with the ball when a team logo takes the center, and shows it again with the ball.

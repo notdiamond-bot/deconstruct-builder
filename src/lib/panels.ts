@@ -27,7 +27,7 @@ function texture(c: HTMLCanvasElement) {
 }
 
 async function fonts() {
-  try { await Promise.all([document.fonts.load('600 96px "Barlow Condensed"'), document.fonts.load('96px Anton')]) } catch { /* fallback faces */ }
+  try { await Promise.all([document.fonts.load('600 96px "Barlow Condensed"'), document.fonts.load('700 96px "Barlow Condensed"')]) } catch { /* fallback faces */ }
 }
 
 function fitText(g: CanvasRenderingContext2D, text: string, font: (px: number) => string, maxW: number, start: number) {
@@ -272,10 +272,11 @@ export const coverGain = (bright: number) => 1.2 * bright
  * `bright` scales the letters (via the material's glow, coverGain); the waves
  * and floor are drawn down by the same factor so only the letters change.
  */
-export async function ledBoard(palette: string[], text: string, style: LedStyle, bright = 1): Promise<LedBoard> {
+export async function ledBoard(palette: string[], text: string, style: LedStyle, bright = 1, onMesh = false): Promise<LedBoard> {
   const bgK = 1 / coverGain(bright)
   await fonts()
-  const word = (text.trim() || 'DECONSTRUCT').toUpperCase()
+  // Empty text is allowed: a plain board (or plain fabric).
+  const word = text.trim().toUpperCase()
   const hex = (h: string) => { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255].map(x => x / 255) }
   const cols = (palette.length ? palette : ['#4891CE']).map(hex)
   const tint = (c: number[], k: number) => c.map(v => Math.min(1, v + (1 - v) * k))
@@ -297,14 +298,17 @@ export async function ledBoard(palette: string[], text: string, style: LedStyle,
   const ticker = style === 'ticker'
   const MW = ticker ? N * 3 : N
   const mask = canvas(MW * 8, N * 8), mg = mask.getContext('2d')!
-  const font = (px: number) => `${px}px Anton, Impact, sans-serif`
+  // Set like the name on the glass: Barlow Condensed, upright, tracked open
+  // (bolder, so it carries at cover size).
+  const font = (px: number) => `700 ${px}px "Barlow Condensed", sans-serif`
+  const track = (g: CanvasRenderingContext2D, px: number) => { (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(px * 0.04)}px` }
   mg.textBaseline = 'middle'
   mg.textAlign = 'center'
   const maxW = ticker ? Infinity : mask.width * 0.86
-  let px = ticker ? Math.round(mask.height * 0.42) : 220 * (mask.width / S)
-  mg.font = font(px)
-  while (px > 30 && mg.measureText(word).width > maxW) { px -= 4; mg.font = font(px) }
-  const slant = (g: CanvasRenderingContext2D) => g.setTransform(1, 0, -0.18, 1, mask.height * 0.09, 0)
+  let px = ticker ? Math.round(mask.height * 0.46) : 300 * (mask.width / S)
+  mg.font = font(px); track(mg, px)
+  while (px > 30 && mg.measureText(word).width > maxW) { px -= 4; mg.font = font(px); track(mg, px) }
+  const slant = (g: CanvasRenderingContext2D) => g.setTransform(1, 0, 0, 1, 0, 0)
   const sample = (draw: (g: CanvasRenderingContext2D) => void) => {
     mg.setTransform(1, 0, 0, 1, 0, 0)
     mg.clearRect(0, 0, mask.width, mask.height)
@@ -333,6 +337,7 @@ export async function ledBoard(palette: string[], text: string, style: LedStyle,
     const u = px / 220
     const y0 = mask.height / 2
     lt.font = font(px)
+    track(lt, px)
     lt.textBaseline = 'middle'
     lt.textAlign = 'center'
     lt.lineJoin = 'round'
@@ -417,20 +422,32 @@ export async function ledBoard(palette: string[], text: string, style: LedStyle,
     dg.drawImage(leds, 0, 0, S, S)
     dg.globalCompositeOperation = 'destination-in'
     dg.drawImage(dotMask, 0, 0)
-    // Board: dark ground, a soft glow (the LEDs smoothly scaled), the bulbs.
     g.globalCompositeOperation = 'source-over'
-    g.fillStyle = '#06060a'
-    g.fillRect(0, 0, S, S)
     g.imageSmoothingEnabled = true
-    g.globalAlpha = 0.3
-    g.drawImage(leds, 0, 0, S, S)
-    g.globalAlpha = 1
-    g.globalCompositeOperation = 'lighter'
-    g.drawImage(dots, 0, 0)
-    g.globalCompositeOperation = 'source-over'
+    if (onMesh) {
+      // Over the jersey mesh this is the glow map only: black emits nothing,
+      // so the mesh shows through; the waves are a soft light across it.
+      g.fillStyle = '#000'
+      g.fillRect(0, 0, S, S)
+      g.globalAlpha = 0.55
+      g.drawImage(leds, 0, 0, S, S)
+      g.globalAlpha = 1
+    } else {
+      // Board: dark ground, a soft glow (the LEDs smoothly scaled), the bulbs.
+      g.fillStyle = '#06060a'
+      g.fillRect(0, 0, S, S)
+      g.globalAlpha = 0.3
+      g.drawImage(leds, 0, 0, S, S)
+      g.globalAlpha = 1
+      g.globalCompositeOperation = 'lighter'
+      g.drawImage(dots, 0, 0)
+      g.globalCompositeOperation = 'source-over'
+    }
     // The board glows (coverGain); the lettering is drawn down to match the
     // jersey numerals at the default Text Glow, which then scales it.
-    g.filter = 'brightness(0.7) saturate(1.25)'
+    // On the jersey fabric the letters are glow only (no lit base under
+    // them), so they're drawn up to the same apparent brightness.
+    g.filter = onMesh ? 'brightness(0.95) saturate(1.2)' : 'brightness(0.7) saturate(1.25)'
     if (ticker) {
       // Scroll with the LEDs, wrapping around the strip.
       const ox = -shift * P
