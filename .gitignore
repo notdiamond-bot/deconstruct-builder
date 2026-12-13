@@ -6,3 +6,4 @@ dist
 .env*
 .atlas-token
 .claude/
+.vercel
