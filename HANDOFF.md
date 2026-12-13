@@ -217,4 +217,4 @@ The Colors panel has eyedropper buttons beside each colour well where the browse
 
 - **Repo:** github.com/notdiamond-bot/deconstruct-builder (private), branch `main`.
 - **Site:** https://deconstruct-builder.vercel.app, a Vercel project `deconstruct-builder` on the rjdiamond account (Vite preset, no environment variables). `.vercel/` holds the local link and is gitignored.
-- **Deploying:** push to `main`. Vercel picks up every push and deploys it. Don't deploy by hand with the Vercel CLI.
+- **Deploying:** push to `main`. The GitHub Action `.github/workflows/deploy.yml` builds and deploys it to Vercel with the `VERCEL_TOKEN` repository secret (a token from rjdiamond's Vercel account). It doesn't use Vercel's Git integration, which can't link this repo because the Vercel account has no notdiamond-bot GitHub login. Don't deploy by hand with the Vercel CLI. To redeploy without a change, run the workflow from the repo's Actions tab.
