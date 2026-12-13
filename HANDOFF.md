@@ -155,7 +155,7 @@ The front image (`front`) is a local blob URL and never enters the link.
 All exports render square from the home framing, at 1:1 pixel ratio and 0.86× the home camera distance. While a render runs, the stage dims under a "Saving…" pill, and the canvas keeps `object-fit: contain`, so the square buffer never looks stretched.
 
 - **Save Snapshot:** the view as it is now, as a PNG.
-- **Video Render:** Idle and Turntable record one seamless pass of their loop. Cinematic plays `Complete` through and settles. Recording uses `MediaRecorder` on `canvas.captureStream(30)` where it can write MP4/H.264 (Chrome, Safari). Where it can't (Firefox), `encodeMp4` in Viewer3D encodes the rendered frames with WebCodecs `VideoEncoder` (H.264) and wraps them with `mp4-muxer`. WebM is the last fallback. All at 1080². It records in real time, so the tab must stay in front.
+- **Video Render:** Idle and Turntable record one seamless pass of their loop. Cinematic plays `Complete` through and settles. Export renders offline: the live loop pauses, and each frame is stepped by exactly 1/30 s, rendered, and encoded with WebCodecs `VideoEncoder` (H.264) into an MP4 via `mp4-muxer` (`encodeMp4` in Viewer3D). A slow machine takes longer but never drops frames. Time-based effects (the LED cover) read `src/lib/clock.ts`, which export pins to the frame time; register them with `onTick`, never with their own rAF or `performance.now()`. Without WebCodecs it falls back to real-time `MediaRecorder` (MP4 or WebM). All at 1080². 
 - **Still Images:** Front, Player, Cover, Logo and Number, as 1440² PNGs taken after each view settles and squares. "Transparent Background" drops the scene background; the floor stays.
 
 ---

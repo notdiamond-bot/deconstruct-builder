@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { onTick } from '../lib/clock'
 import type * as THREE from 'three'
 import { buildSindriScene, fetchSindriAt, type Finish, type InteractiveScene, type Zones } from '../lib/sindri'
 import { blankPanel, coverGain, foilRamp, frontTexture, hasCutout, ledBoard, loadImage, playerPanel, SIG_FONTS, type Backdrop, type FoilKind, type LedBoard, type LedStyle, type SigFont } from '../lib/panels'
@@ -200,7 +201,7 @@ export default function Builder() {
   const boardRef = useRef<LedBoard | null>(null)
   useEffect(() => {
     if (!scene) return
-    let live = true, raf = 0
+    let live = true, off = () => {}
     const timer = setTimeout(() => {
       const lit = Number(cfg.coverlit) || 1
       ledBoard(palette, cfg.side === '1' ? '' : cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh, finishMetal(cfg.numfin, cfg.numtint, lead)).then(b => {
@@ -209,12 +210,11 @@ export default function Builder() {
         boardRef.current?.dispose()
         boardRef.current = b
         if (b.animated) {
-          const loop = () => { b.tick(performance.now() / 1000); raf = requestAnimationFrame(loop) }
-          loop()
+          off = onTick(t => b.tick(t))
         }
       }).catch(() => {})
     }, 150)
-    return () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf) }
+    return () => { live = false; clearTimeout(timer); off() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit, cfg.numfin, cfg.numtint])
 

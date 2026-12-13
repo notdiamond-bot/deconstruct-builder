@@ -7,6 +7,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer'
+import { runTickers, setClock, clockNow } from '../lib/clock'
 import type { MomentScene } from '../lib/types'
 import type { InteractiveScene, ViewDef } from '../lib/sindri'
 
@@ -168,28 +169,35 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       // A loop records one pass; a one-shot (Cinematic) plays through and settles.
       const secs = once ? im.settleSeconds(id) + 0.6 : im.loopSeconds(id)
       if (!secs) { resolve(null); return }
-      const mp4 = ['video/mp4;codecs=avc1', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t))
-      if (!mp4) {
-        // Firefox's recorder only writes WebM: encode H.264 with WebCodecs
-        // and wrap it in an MP4 ourselves. Falls back to WebM without it.
-        encodeMp4(px).then(enc => {
-          if (!enc) return recordWebm()
-          const t0 = performance.now()
-          let next = 0
-          reset(im, id)
-          capture = now => {
-            const us = (now - t0) * 1000
-            if (us >= secs * 1e6) { capture = null; enc.finish().then(resolve); return }
-            if (us + 1000 < next) return
-            enc.add(renderer.domElement, us)
-            next += 1e6 / 30
+      // Render frame by frame at a fixed 30 fps and encode each one, so a slow
+      // machine takes longer but never drops or stretches frames. MediaRecorder
+      // (real time, can stutter) is the fallback where WebCodecs is missing.
+      encodeMp4(px).then(async enc => {
+        if (!enc) return recordWebm()
+        const n = Math.round(secs * 30)
+        const t0 = clockNow()
+        reset(im, id)
+        offline = true
+        try {
+          for (let i = 0; i < n; i++) {
+            setClock(t0 + i / 30)
+            im.update(i ? 1 / 30 : 0)
+            controls.update()
+            runTickers()
+            composer.render()
+            enc.add(renderer.domElement, i * 1e6 / 30)
+            // Let the encoder catch up and the page breathe.
+            await enc.drain()
           }
-        })
-        return
-      }
-      recordWebm()
+        } finally {
+          setClock(null)
+          offline = false
+          last = performance.now()
+        }
+        resolve(await enc.finish())
+      })
       function recordWebm() {
-      const type = mp4 || ['video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
+      const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
       const rec = new MediaRecorder(renderer.domElement.captureStream(30), { mimeType: type, videoBitsPerSecond: 14e6 })
       const chunks: Blob[] = []
       rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
@@ -213,12 +221,13 @@ export const Viewer3D = forwardRef<ViewerHandle, {
     }).then(u => u ?? null)
 
     let t = 0
-    let capture: ((now: number) => void) | null = null
+    let offline = false
     let last = performance.now()
     let raf = 0
     const frame = (now: number) => {
       // Real elapsed time, so the animation keeps pace on slow frames; long
       // gaps (a hidden tab) don't jump it forward.
+      if (offline) { raf = requestAnimationFrame(frame); return }
       const dt = Math.min(0.25, (now - last) / 1000)
       last = now
       if (moment && playingRef.current) {
@@ -230,8 +239,8 @@ export const Viewer3D = forwardRef<ViewerHandle, {
         (moment as InteractiveScene).update(0)
       }
       controls.update()
+      runTickers()
       composer.render()
-      capture?.(now)
       raf = requestAnimationFrame(frame)
     }
 
@@ -368,6 +377,11 @@ async function encodeMp4(px: number) {
       const f = new VideoFrame(canvas, { timestamp: Math.round(us), duration: Math.round(1e6 / 30) })
       encoder.encode(f, { keyFrame: n++ % 60 === 0 })
       f.close()
+    },
+    /** Waits while too many frames are queued, and at least one macrotask. */
+    async drain() {
+      do await new Promise(r => setTimeout(r, 0))
+      while (!failed && encoder.encodeQueueSize > 2)
     },
     async finish(): Promise<Blob | null> {
       try { await encoder.flush() } catch { failed = true }
