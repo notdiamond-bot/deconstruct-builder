@@ -215,6 +215,6 @@ The Colors panel has eyedropper buttons beside each colour well where the browse
 
 ## Hosting
 
-- **Repo:** github.com/notdiamond-bot/deconstruct-builder (private), branch `main`.
+- **Repo:** github.com/notdiamond-bot/deconstruct-builder (public, so Vercel's free plan deploys it), branch `main`. Never commit secrets.
 - **Site:** https://deconstruct-builder.vercel.app, a Vercel project `deconstruct-builder` on the rjdiamond account (Vite preset, no environment variables). `.vercel/` holds the local link and is gitignored.
 - **Deploying:** push to `main`; Vercel's Git integration deploys it. Commits must be authored as `richjdiamond@gmail.com` (set as this repo's local `user.email`): Vercel blocks commits whose email it can't match to the `rjdiamond` GitHub account, which is a collaborator on the repo. Don't deploy by hand with the Vercel CLI.
