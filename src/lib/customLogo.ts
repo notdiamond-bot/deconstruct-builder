@@ -65,7 +65,8 @@ function svgLayers(text: string): Layer[] {
 function svgShapes(text: string) { return svgLayers(text).flatMap(l => l.shapes) }
 
 /** Geometry (and, for a PNG, its own material) in a unit-free space, facing +z. */
-export function buildLogo(f: CustomLogoFile): { geometry: THREE.BufferGeometry; material?: THREE.Material } {
+/** `weight`: line weight (1 = as drawn; each step grows every outline by ~0.12% of the logo's size). */
+export function buildLogo(f: CustomLogoFile, weight = 1): { geometry: THREE.BufferGeometry; material?: THREE.Material } {
   if (f.kind === 'svg') {
     // Layered art (a moon behind a wolf, say) is built as a relief: each
     // colour its own layer, stepped up in the order it was drawn, so the
@@ -79,7 +80,7 @@ export function buildLogo(f: CustomLogoFile): { geometry: THREE.BufferGeometry; 
     const parts = layers.map((l, i) => {
       // First drawn: lowest. Last drawn: full height.
       const depth = full * (n === 1 ? 1 : 0.35 + 0.65 * (i / (n - 1)))
-      const g = new THREE.ExtrudeGeometry(l.shapes, { depth, bevelEnabled: true, bevelThickness: depth * 0.2, bevelSize: full * 0.012, bevelSegments: 2, curveSegments: 10 })
+      const g = new THREE.ExtrudeGeometry(l.shapes, { depth, bevelEnabled: true, bevelThickness: depth * 0.2, bevelSize: full * 0.012 * Math.max(0.05, weight), bevelSegments: 2, curveSegments: 10 })
       // SVG y runs down: a half turn about x makes it upright, read from +z.
       g.rotateX(Math.PI)
       // Backs level, fronts stepped toward the viewer.
@@ -106,16 +107,18 @@ export function buildLogo(f: CustomLogoFile): { geometry: THREE.BufferGeometry; 
  * as large as fits in x/y, centred; a raised SVG fills the depth, a flat PNG
  * sits on the front.
  */
-export function fitInto(geometry: THREE.BufferGeometry, ref: THREE.Box3, flat: boolean) {
+/** `depth`: how far a raised logo stands out, × the team logo's depth. */
+export function fitInto(geometry: THREE.BufferGeometry, ref: THREE.Box3, flat: boolean, depth = 1) {
   const g = geometry.clone()
   g.computeBoundingBox()
   const b = g.boundingBox!, size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3())
   const want = ref.getSize(new THREE.Vector3()), at = ref.getCenter(new THREE.Vector3())
   const k = Math.min(want.x / Math.max(size.x, 1e-6), want.y / Math.max(size.y, 1e-6))
-  const kz = flat ? 1 : want.z / Math.max(size.z, 1e-6)
+  const kz = flat ? 1 : (want.z / Math.max(size.z, 1e-6)) * depth
   g.translate(-mid.x, -mid.y, -mid.z)
   g.scale(k, k, kz)
-  g.translate(at.x, at.y, flat ? ref.max.z + 1e-4 : at.z)
+  // Its back stays on the team logo's back, so more depth stands out further.
+  g.translate(at.x, at.y, flat ? ref.max.z + 1e-4 : ref.min.z + (size.z * kz) / 2)
   g.computeBoundingBox()
   g.computeBoundingSphere()
   return g

@@ -95,7 +95,7 @@ export interface Customizer {
   /** The team's logo laid flat on the cover face (b_logoPanel), as Base Set does. */
   setSideLogo(on: boolean, team: { glb: string }): Promise<void>
   /** An uploaded logo (SVG raised in 3D, PNG flat) in place of the team's, everywhere it shows; null for the team's own. */
-  setCustomLogo(f: CustomLogoFile | null): Promise<void>
+  setCustomLogo(f: CustomLogoFile | null, opts?: { weight?: number; depth?: number }): Promise<void>
   /** Whether the front takes the Builder foil (its shader has a foil layer). */
   foilable: boolean
   /** Whether this chassis has both jersey-number slots. */
@@ -826,6 +826,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   // The logo to seat: the team's from its .glb, or the uploaded one fitted
   // to the team logo's bounds and transform (so every placement fits it the same way).
   let userLogo: ReturnType<typeof buildLogo> | null = null
+  let logoDepth = 1
   let lastTeam: { glb: string } | null = null
   let centerOn = false, sideOn = false
   const logoSrc = async (team: { glb: string }) => {
@@ -834,7 +835,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     const ref = meshesOf(src)[0]
     if (!ref) return src
     ref.geometry.computeBoundingBox()
-    const geometry = fitInto(userLogo.geometry, ref.geometry.boundingBox!, !!userLogo.material)
+    const geometry = fitInto(userLogo.geometry, ref.geometry.boundingBox!, !!userLogo.material, logoDepth)
     disposables.push(geometry)
     const mesh = new THREE.Mesh(geometry, userLogo.material || ref.material)
     mesh.name = 'Team_Logo_Center_MODEL'
@@ -1326,8 +1327,9 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       panel.add(holder)
       if (finishes.logo !== 'original') applyFinish('logo')
     },
-    async setCustomLogo(f) {
-      userLogo = f ? buildLogo(f) : null
+    async setCustomLogo(f, opts = {}) {
+      logoDepth = opts.depth ?? 1
+      userLogo = f ? buildLogo(f, opts.weight ?? 1) : null
       if (userLogo) { disposables.push(userLogo.geometry); if (userLogo.material) disposables.push(userLogo.material) }
       if (!lastTeam) return
       const team = lastTeam

@@ -34,7 +34,7 @@ const DEFAULTS = {
   edges: '', numcol: '', court: '', logocol: '',
   glow: '1', pulse: '0',
   foil: 'off', foilamt: '0.6', foilspeed: '1',
-  logofin: 'original', numfin: 'original', logotint: 'ffc35a', numtint: 'ffc35a',
+  logow: '1', logod: '1', logofin: 'original', numfin: 'original', logotint: 'ffc35a', numtint: 'ffc35a',
   bg: '05060a',
 }
 type Key = keyof typeof DEFAULTS
@@ -184,7 +184,7 @@ export default function Builder() {
   }, [scene, team, cfg.side])
 
   // Re-seated on every new chassis, and whenever it changes.
-  useEffect(() => { scene?.custom.setCustomLogo(logo?.file || null).catch(() => {}) }, [scene, logo])
+  useEffect(() => { scene?.custom.setCustomLogo(logo?.file || null, { weight: Number(cfg.logow) || 1, depth: Number(cfg.logod) || 1 }).catch(() => {}) }, [scene, logo, cfg.logow, cfg.logod])
   const pickLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
@@ -368,6 +368,16 @@ export default function Builder() {
               {logo && <span className="thumb"><img src={logo.url} alt="" /><button type="button" onClick={() => { URL.revokeObjectURL(logo.url); setLogo(null) }}>Remove</button></span>}
               {logoError && <small className="error">{logoError}</small>}
             </label>
+            {logo?.file.kind === 'svg' && <>
+              <label className="inline-range">Line Weight
+                <input type="range" min="0.2" max="8" step="0.1" value={cfg.logow} onChange={e => onLogo('logow', e.target.value)} onDoubleClick={() => onLogo('logow', '1')} />
+                <output>{Number(cfg.logow).toFixed(1)}×</output>
+              </label>
+              <label className="inline-range">Depth
+                <input type="range" min="0.3" max="3" step="0.05" value={cfg.logod} onChange={e => onLogo('logod', e.target.value)} onDoubleClick={() => onLogo('logod', '1')} />
+                <output>{Math.round(Number(cfg.logod) * 100)}%</output>
+              </label>
+            </>}
             <label>Side Logo
               <div className="seg">
                 <button type="button" aria-pressed={cfg.side !== '1'} onClick={() => onCover('side', '0')}>Off</button>
