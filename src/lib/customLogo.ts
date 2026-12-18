@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // A logo the user uploads, standing in for the team's 3D logo wherever the
 // Builder seats one (center, side, numberless). An SVG becomes a raised 3D
@@ -21,46 +22,73 @@ export async function readLogoFile(file: File): Promise<CustomLogoFile> {
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000) }
 }
 
-function svgShapes(text: string) {
+type Layer = { shapes: THREE.Shape[]; order: number }
+
+/** Filled shapes grouped by colour, background dropped. */
+function svgLayers(text: string): Layer[] {
   const data = new SVGLoader().parse(text)
-  const filled = data.paths.filter(p => {
+  const items = data.paths.flatMap((p, order) => {
     const fill = (p.userData as { style?: { fill?: string } } | undefined)?.style?.fill
-    return fill !== 'none' && fill !== 'transparent'
+    if (!fill || fill === 'none' || fill === 'transparent') return []
+    const c = new THREE.Color()
+    try { c.setStyle(fill) } catch { c.set(0x000000) }
+    return [{ shapes: SVGLoader.createShapes(p), col: c.getHexString(), order }]
   })
-  const all = filled.map(p => ({ p, shapes: SVGLoader.createShapes(p) }))
   const bounds = (shapes: THREE.Shape[]) => {
     const b = new THREE.Box2()
     for (const s of shapes) for (const pt of s.getPoints()) b.expandByPoint(pt)
     return b
   }
-  const whole = bounds(all.flatMap(a => a.shapes))
+  const whole = bounds(items.flatMap(a => a.shapes))
   const area = (b: THREE.Box2) => { const s = b.getSize(new THREE.Vector2()); return s.x * s.y }
   // Exports from design tools often lay a background (a white or solid
   // artboard rectangle) under the art. Raised, it would bury the logo in a
   // slab: a plain rectangle covering nearly the whole drawing is dropped.
-  const kept = all.filter(({ shapes }) => {
-    if (all.length < 2 || shapes.length !== 1 || shapes[0].holes.length) return true
+  const kept = items.filter(({ shapes }) => {
+    if (items.length < 2 || shapes.length !== 1 || shapes[0].holes.length) return true
     const pts = shapes[0].getPoints()
     const b = bounds(shapes)
     const rectish = pts.length <= 6 || Math.abs(THREE.ShapeUtils.area(pts)) > area(b) * 0.98
     return !(rectish && area(b) >= area(whole) * 0.9)
   })
-  return kept.flatMap(k => k.shapes)
+  const byCol = new Map<string, Layer>()
+  for (const k of kept) {
+    const l = byCol.get(k.col) || { shapes: [], order: k.order }
+    l.shapes.push(...k.shapes)
+    l.order = Math.max(l.order, k.order)
+    byCol.set(k.col, l)
+  }
+  // Stacked as the artist drew them: what's painted later stands taller.
+  return [...byCol.values()].sort((a, b) => a.order - b.order)
 }
+
+function svgShapes(text: string) { return svgLayers(text).flatMap(l => l.shapes) }
 
 /** Geometry (and, for a PNG, its own material) in a unit-free space, facing +z. */
 export function buildLogo(f: CustomLogoFile): { geometry: THREE.BufferGeometry; material?: THREE.Material } {
   if (f.kind === 'svg') {
-    const shapes = svgShapes(f.text)
+    // Layered art (a moon behind a wolf, say) is built as a relief: each
+    // colour its own layer, stepped up in the order it was drawn, so the
+    // parts don't melt into one shape.
+    const layers = svgLayers(f.text)
     const box = new THREE.Box2()
-    for (const s of shapes) for (const pt of s.getPoints()) box.expandByPoint(pt)
+    for (const l of layers) for (const s of l.shapes) for (const pt of s.getPoints()) box.expandByPoint(pt)
     const size = box.getSize(new THREE.Vector2())
-    const depth = Math.max(size.x, size.y) * 0.1
-    const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: depth * 0.25, bevelSize: depth * 0.15, bevelSegments: 2, curveSegments: 10 })
-    // SVG y runs down: a half turn about x makes it upright, read from +z.
-    g.rotateX(Math.PI)
-    g.computeVertexNormals()
-    return { geometry: g }
+    const full = Math.max(size.x, size.y) * 0.1
+    const n = layers.length
+    const parts = layers.map((l, i) => {
+      // First drawn: lowest. Last drawn: full height.
+      const depth = full * (n === 1 ? 1 : 0.35 + 0.65 * (i / (n - 1)))
+      const g = new THREE.ExtrudeGeometry(l.shapes, { depth, bevelEnabled: true, bevelThickness: depth * 0.2, bevelSize: full * 0.012, bevelSegments: 2, curveSegments: 10 })
+      // SVG y runs down: a half turn about x makes it upright, read from +z.
+      g.rotateX(Math.PI)
+      // Backs level, fronts stepped toward the viewer.
+      g.translate(0, 0, depth - full)
+      return g.index ? g.toNonIndexed() : g
+    })
+    const geometry = parts.length === 1 ? parts[0] : mergeGeometries(parts)!
+    geometry.computeVertexNormals()
+    return { geometry }
   }
   const im = f.image
   const w = im.width || 1, h = im.height || 1
