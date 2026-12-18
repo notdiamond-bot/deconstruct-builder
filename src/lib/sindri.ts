@@ -924,7 +924,52 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   byName('NFT_MODEL')?.traverse(o => {
     if (!jerseyMat && o instanceof THREE.Mesh && !Array.isArray(o.material) && o.material instanceof THREE.MeshStandardMaterial && /JERSEY/i.test(o.material.name) && o.material.map) jerseyMat = o.material
   })
+  // Without a jersey fabric, the number panel's own face (Ultimate's white
+  // crystal, …): the largest plain-material mesh on NFT_MODEL that isn't a
+  // digit, edge trim or logo. The cover copies it so both sides match 1:1.
+  const jerseyFound = !!jerseyMat
+  if (!jerseyMat) {
+    let best = 0
+    byName('NFT_MODEL')?.traverse(o => {
+      if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || !(o.material instanceof THREE.MeshStandardMaterial)) return
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (/^(Number_(Left|Right)|Team_Logo|Builder_)/.test(p.name)) return
+      if (/EDGE|NEON|WIRE|GLOW/i.test(o.material.name)) return
+      o.geometry.computeBoundingBox()
+      const sz = o.geometry.boundingBox!.getSize(new THREE.Vector3())
+      const area = Math.max(sz.x * sz.y, sz.y * sz.z, sz.x * sz.z)
+      if (area > best) { best = area; jerseyMat = o.material }
+    })
+  }
   let coverMesh: THREE.MeshStandardMaterial | null = null
+  const coverBoard = { value: null as THREE.Texture | null }, coverGainU = { value: 1 }
+  let coverBase: THREE.MeshStandardMaterial | null = null
+  // Cover and number panels are built as matching stacks (face, backing,
+  // edge trim). Pair them layer by layer so the cover can wear exactly the
+  // number side's surfaces.
+  const panelTwin = new Map<THREE.Object3D, THREE.Material>()
+  {
+    const layers = (n?: THREE.Object3D) => {
+      const out: THREE.Mesh[] = []
+      n?.traverse(o => {
+        for (let p: THREE.Object3D | null = o; p && p !== n; p = p.parent) if (/^(Number_(Left|Right)|Team_Logo|Builder_)/.test(p.name)) return
+        if (o instanceof THREE.Mesh && !Array.isArray(o.material)) out.push(o)
+      })
+      return out
+    }
+    const g = layers(byName('Game_MODEL')), nm = layers(byName('NFT_MODEL'))
+    // Layers the two panels share keep their own material (paired by name);
+    // the cover's face takes the one number-panel layer left over (on
+    // Ultimate, the dark crystal outer face rather than the white inner one).
+    if (!jerseyFound && g.length && g.length === nm.length) {
+      const left = [...nm]
+      const face: THREE.Mesh[] = []
+      for (const m of g) {
+        const i = left.findIndex(n => (n.material as THREE.Material).name === (m.material as THREE.Material).name)
+        if (i >= 0) left.splice(i, 1); else face.push(m)
+      }
+      if (face.length === 1 && left.length === 1) panelTwin.set(face[0], left[0].material as THREE.Material)
+    }
+  }
 
   let dark: THREE.DataTexture | null = null
   const darkPanel = () => {
@@ -977,31 +1022,37 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
           if (!tex) { o.material = o.userData.coverOrig; return }
           tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true
           if (!coverMesh) {
-            coverMesh = jerseyMat!.clone()
-            // Where the cover lights (the lettering), the fabric doesn't show
-            // through: the letters read solid, like the numerals.
+            // The surface it copies: this mesh's twin on the number panel
+            // (same layer of the stack), else the jersey fabric.
+            const twin = panelTwin.get(o)
+            const base = twin instanceof THREE.MeshStandardMaterial ? twin : jerseyMat!
+            coverBase = base
+            coverMesh = base.clone()
+            coverMesh.userData = {}
+            // The lettering is its own glow on top of whatever the surface
+            // already emits (Ultimate's crystal glows from its texture), so
+            // the panel itself stays identical to the number side. Where the
+            // letters light, the surface doesn't show through: they read
+            // solid, and polished, catching the light like the numerals.
             coverMesh.onBeforeCompile = sh => {
-              // The letters are also a smooth, polished face (no perforations)
-              // that catches the studio light as the cube turns, like the
-              // jersey numerals' glare.
-              sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-                float letter = clamp(dot(totalEmissiveRadiance, vec3(0.3333)) * 1.6, 0.0, 1.0);
+              sh.uniforms.coverBoard = coverBoard
+              sh.uniforms.coverGain = coverGainU
+              sh.vertexShader = 'varying vec2 vCoverUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vCoverUv = uv;')
+              sh.fragmentShader = 'uniform sampler2D coverBoard; uniform float coverGain; varying vec2 vCoverUv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+                vec3 board = texture2D(coverBoard, vCoverUv).rgb * coverGain;
+                float letter = clamp(dot(board, vec3(0.3333)) * 1.6, 0.0, 1.0);
                 diffuseColor.rgb *= 1.0 - letter;
                 normal = normalize(mix(normal, nonPerturbedNormal, letter));
-                diffuseColor.rgb += clamp(totalEmissiveRadiance, 0.0, 1.0) * letter * 0.7;
+                diffuseColor.rgb += clamp(board, 0.0, 1.0) * letter * 0.7;
                 metalnessFactor = mix(metalnessFactor, 0.9, letter);
                 roughnessFactor = mix(roughnessFactor, 0.34, letter);
-                // Some of the letters' own light gives way to the reflection,
-                // so together they read as bright as before.
-                totalEmissiveRadiance *= mix(1.0, 0.62, letter);`)
+                totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.0), letter) + board * mix(1.0, 0.62, letter);`)
             }
-            coverMesh.customProgramCacheKey = () => 'cover-on-jersey-glare3'
+            coverMesh.customProgramCacheKey = () => 'cover-board-1'
             disposables.push(coverMesh)
           }
-          coverMesh.emissiveMap = tex
-          coverMesh.emissive.set(0xffffff)
-          coverMesh.emissiveIntensity = 0.85 * gain
-          coverMesh.needsUpdate = true
+          coverBoard.value = tex
+          coverGainU.value = 0.85 * gain
           o.material = coverMesh
         })
       } else {
@@ -1015,7 +1066,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
         root.traverse(o => {
           if (!(o instanceof THREE.Mesh)) return
           for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-            if (!(m instanceof THREE.MeshStandardMaterial) || matIndex(m) === coverMat) continue
+            if (!(m instanceof THREE.MeshStandardMaterial) || matIndex(m) === coverMat || m === coverMesh) continue
             // Same image, possibly a separate glTF texture slot.
             // The art can sit in the base map or, on Ultimate's crystal, glow
             // from the emissive map; swap whichever slot prints it.
@@ -1031,6 +1082,12 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
             }
           }
         })
+      }
+      // The cover wears the number panel's surface as it now stands.
+      if (coverMesh && coverBase) {
+        let changed = false
+        for (const k of ['map', 'emissiveMap'] as const) if (coverMesh[k] !== coverBase[k]) { coverMesh[k] = coverBase[k]; changed = true }
+        if (changed) coverMesh.needsUpdate = true
       }
     },
     setGlassFace(face, tex) {

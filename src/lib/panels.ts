@@ -138,7 +138,7 @@ export function imageTexture(src: string): Promise<THREE.Texture> {
 // these backdrops, drawn here in the team palette. A photo with its own
 // background is used as it is.
 
-export type Backdrop = 'none' | 'galactic' | 'omega' | 'voltage' | 'cosmic' | 'confetti' | 'crystal' | 'spotlight' | 'wash'
+export type Backdrop = 'none' | 'galactic' | 'omega' | 'voltage' | 'cosmic' | 'confetti' | 'crystal' | 'arena' | 'hardwood' | 'comic' | 'fire' | 'mesh' | 'ball' | 'spotlight' | 'wash'
 
 function rand(seed: number) {
   let t = seed >>> 0
@@ -220,67 +220,83 @@ export function backdrop(kind: Exclude<Backdrop, 'none'>, palette: string[]): HT
       g.fillStyle = st
       g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
     }
-  } else if (kind === 'omega' || kind === 'voltage') {
-    // After the Omega and Voltage parallels' foils: an iridescent pink,
-    // cyan and blue swirl. Omega is a tight spiral broken into pixels;
-    // Voltage a smooth radial sweep from the centre with lightning.
-    const omega = kind === 'omega'
-    const n = omega ? 96 : 256
-    const sw = canvas(n, n), sx = sw.getContext('2d')!
-    const im = sx.createImageData(n, n)
-    const stops = [[0.25, 0.85, 1], [0.3, 0.45, 1], [0.6, 0.35, 1], [1, 0.4, 0.85], [0.95, 0.65, 0.95], [0.25, 0.85, 1]]
-    const ramp = (t: number) => {
-      t = ((t % 1) + 1) % 1
-      const f = t * (stops.length - 1), i = Math.floor(f), k = f - i
-      return stops[i].map((v, j) => v + (stops[i + 1][j] - v) * k)
-    }
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const dx = x / n - 0.5, dy = y / n - 0.5
-      const rr = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / (Math.PI * 2)
-      const t = omega ? a + rr * 2.2 + (r() - 0.5) * 0.04 : 0.35 + 0.3 * Math.sin(a * Math.PI * 2) + rr * 0.5
-      const c = ramp(t)
-      const k = omega ? 0.7 + 0.3 * Math.min(1, rr * 2.4) : 0.55 + 0.45 * Math.min(1, rr * 1.8)
-      const o = (y * n + x) * 4
-      im.data[o] = c[0] * 255 * k; im.data[o + 1] = c[1] * 255 * k; im.data[o + 2] = c[2] * 255 * k; im.data[o + 3] = 255
-    }
-    sx.putImageData(im, 0, 0)
-    g.imageSmoothingEnabled = !omega
-    g.drawImage(sw, 0, 0, S, S)
-    g.imageSmoothingEnabled = true
-    if (omega) {
-      // Pixel grid, like the swirl-pixel foil's cells.
-      g.fillStyle = 'rgba(0,0,0,0.18)'
-      const cell = S / n
-      for (let i = 0; i <= n; i++) { g.fillRect(i * cell, 0, 1, S); g.fillRect(0, i * cell, S, 1) }
-    } else {
-      // Lightning forks from the edges toward the middle.
-      g.globalCompositeOperation = 'lighter'
-      g.lineCap = 'round'
-      for (let b = 0; b < 7; b++) {
-        const ang = r() * Math.PI * 2
-        let x = S / 2 + Math.cos(ang) * S * 0.72, y = S / 2 + Math.sin(ang) * S * 0.72
-        const pts: [number, number][] = [[x, y]]
-        for (let i = 0; i < 14; i++) {
-          x += (S / 2 - x) * 0.11 + (r() - 0.5) * 40
-          y += (S / 2 - y) * 0.11 + (r() - 0.5) * 40
-          pts.push([x, y])
-        }
-        for (const [w, a] of [[14, 0.12], [5, 0.35], [1.6, 0.95]] as const) {
-          g.strokeStyle = `rgba(255,240,255,${a})`
-          g.lineWidth = w
-          g.beginPath()
-          pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)))
-          g.stroke()
-        }
-      }
-      g.globalCompositeOperation = 'source-over'
-    }
-    // Darker behind the player.
-    const hole = g.createRadialGradient(S / 2, S * 0.6, S * 0.05, S / 2, S * 0.6, S * 0.5)
-    hole.addColorStop(0, 'rgba(0,0,10,0.45)')
-    hole.addColorStop(1, 'rgba(0,0,10,0)')
-    g.fillStyle = hole
+  } else if (kind === 'omega') {
+    // RGB prism: bold chevrons and bars split into red, green and blue
+    // channels a few pixels apart (screen-blended so they meet in white),
+    // over fine scanlines, framing the middle.
+    g.fillStyle = '#04040a'
     g.fillRect(0, 0, S, S)
+    const shapes = canvas(), sh = shapes.getContext('2d')!
+    sh.fillStyle = '#fff'
+    for (let i = 0; i < 7; i++) {
+      const y = S * (0.08 + i * 0.13), h = 6 + r() * 22, inset = S * (0.12 + r() * 0.12)
+      sh.globalAlpha = 0.35 + r() * 0.55
+      sh.beginPath()
+      sh.moveTo(0, y); sh.lineTo(inset, y + h * 2); sh.lineTo(inset, y + h * 2 + h); sh.lineTo(0, y + h); sh.fill()
+      sh.beginPath()
+      sh.moveTo(S, y); sh.lineTo(S - inset, y + h * 2); sh.lineTo(S - inset, y + h * 2 + h); sh.lineTo(S, y + h); sh.fill()
+    }
+    sh.globalAlpha = 1
+    // A big ring behind the player.
+    sh.lineWidth = 26
+    sh.strokeStyle = '#fff'
+    sh.globalAlpha = 0.5
+    sh.beginPath(); sh.arc(S / 2, S * 0.5, S * 0.36, 0, Math.PI * 2); sh.stroke()
+    sh.globalAlpha = 1
+    g.globalCompositeOperation = 'lighter'
+    const split = (col: string, dx: number, dy: number) => {
+      const t = canvas(), tg = t.getContext('2d')!
+      tg.drawImage(shapes, dx, dy)
+      tg.globalCompositeOperation = 'source-in'
+      tg.fillStyle = col
+      tg.fillRect(0, 0, S, S)
+      g.drawImage(t, 0, 0)
+    }
+    split('#ff1e3c', -9, 0); split('#1eff8a', 0, 3); split('#1e6bff', 9, 0)
+    // Cyan/magenta wash at the edges.
+    const wash = g.createLinearGradient(0, 0, S, 0)
+    wash.addColorStop(0, 'rgba(0,230,255,0.28)')
+    wash.addColorStop(0.5, 'rgba(0,0,0,0)')
+    wash.addColorStop(1, 'rgba(255,0,200,0.28)')
+    g.fillStyle = wash
+    g.fillRect(0, 0, S, S)
+    g.globalCompositeOperation = 'source-over'
+    g.fillStyle = 'rgba(0,0,0,0.28)'
+    for (let y = 0; y < S; y += 4) g.fillRect(0, y, S, 2)
+  } else if (kind === 'voltage') {
+    // Electric: neon arcs crackling in from the edges, each drawn three
+    // times in cyan, magenta and white a hair apart (RGB fringing), over a
+    // deep violet glow.
+    const bgV = g.createRadialGradient(S / 2, S * 0.5, 10, S / 2, S / 2, S * 0.75)
+    bgV.addColorStop(0, '#1a0638')
+    bgV.addColorStop(1, '#03020a')
+    g.fillStyle = bgV
+    g.fillRect(0, 0, S, S)
+    g.globalCompositeOperation = 'lighter'
+    g.lineCap = 'round'; g.lineJoin = 'round'
+    const bolt = (x0: number, y0: number, x1: number, y1: number, depth: number) => {
+      const pts: [number, number][] = [[x0, y0]]
+      const n = 18
+      for (let i = 1; i < n; i++) {
+        const t = i / n
+        pts.push([x0 + (x1 - x0) * t + (r() - 0.5) * 22, y0 + (y1 - y0) * t + (r() - 0.5) * 22])
+      }
+      pts.push([x1, y1])
+      for (const [col, dx, w, a] of [['#00e5ff', -3, 26, 0.16], ['#ff2bd6', 3, 26, 0.16], ['#00e5ff', -2, 4, 0.7], ['#ff2bd6', 2, 4, 0.7], ['#ffffff', 0, 1.6, 1]] as const) {
+        g.strokeStyle = col; g.globalAlpha = a; g.lineWidth = w
+        g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y) : g.moveTo(x + dx, y))); g.stroke()
+      }
+      g.globalAlpha = 1
+      if (depth > 0) for (let k = 0; k < 2; k++) {
+        const [bx, by] = pts[3 + Math.floor(r() * (pts.length - 6))]
+        bolt(bx, by, bx + (r() - 0.5) * S * 0.4, by + (r() - 0.5) * S * 0.4, depth - 1)
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2, y = S * (0.1 + r() * 0.8)
+      bolt(side ? S + 10 : -10, y, side ? S * 0.68 : S * 0.32, S * (0.2 + r() * 0.6), 1)
+    }
+    g.globalCompositeOperation = 'source-over'
   } else if (kind === 'cosmic') {
     // Deep space: a glowing horizon of light in the palette, rays fanning
     // out from it, nebula cloud and stars.
@@ -365,6 +381,166 @@ export function backdrop(kind: Exclude<Backdrop, 'none'>, palette: string[]): HT
       tri(a, b, c); tri(a, c, d)
     }
     g.globalAlpha = 1
+  } else if (kind === 'arena') {
+    // Game night: dark rafters, three spotlight beams crossing onto the
+    // player, crowd bokeh in the palette, a glossy floor glow.
+    g.fillStyle = '#040408'
+    g.fillRect(0, 0, S, S)
+    for (let i = 0; i < 160; i++) {
+      const x = r() * S, y = S * (0.45 + r() * 0.35), rad = 3 + r() * 14
+      const b = g.createRadialGradient(x, y, 0, x, y, rad)
+      b.addColorStop(0, cols[Math.floor(r() * cols.length)])
+      b.addColorStop(1, 'rgba(0,0,0,0)')
+      g.globalAlpha = 0.15 + r() * 0.3
+      g.fillStyle = b
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
+    }
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'lighter'
+    for (const [x, tilt] of [[S * 0.15, 0.35], [S * 0.5, 0], [S * 0.85, -0.35]] as const) {
+      const beam = g.createLinearGradient(x, 0, S / 2, S * 0.85)
+      beam.addColorStop(0, 'rgba(255,255,255,0.55)')
+      beam.addColorStop(1, 'rgba(255,255,255,0.02)')
+      g.fillStyle = beam
+      g.beginPath()
+      g.moveTo(x - 10, 0); g.lineTo(x + 10, 0)
+      g.lineTo(S / 2 + 140 - tilt * 60, S * 0.92); g.lineTo(S / 2 - 140 - tilt * 60, S * 0.92)
+      g.fill()
+    }
+    const pool = g.createRadialGradient(S / 2, S * 0.9, 10, S / 2, S * 0.9, S * 0.45)
+    pool.addColorStop(0, 'rgba(255,255,255,0.4)')
+    pool.addColorStop(0.4, cols[0])
+    pool.addColorStop(1, 'rgba(0,0,0,0)')
+    g.globalAlpha = 0.5
+    g.fillStyle = pool
+    g.fillRect(0, S * 0.6, S, S * 0.4)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+  } else if (kind === 'hardwood') {
+    // The court: maple planks in perspective, the key and three-point arc
+    // painted in the lead colour, a polished sheen.
+    const horizon = S * 0.38
+    const sky = g.createLinearGradient(0, 0, 0, horizon)
+    sky.addColorStop(0, '#07070c')
+    sky.addColorStop(1, '#1b1410')
+    g.fillStyle = sky
+    g.fillRect(0, 0, S, horizon)
+    const vx = S / 2
+    for (let i = -24; i <= 24; i++) {
+      const x0 = vx + i * 9, x1 = vx + i * 70, x2 = vx + (i + 1) * 70, x3 = vx + (i + 1) * 9
+      const tone = 150 + Math.floor(r() * 50)
+      g.fillStyle = `rgb(${tone},${Math.floor(tone * 0.68)},${Math.floor(tone * 0.4)})`
+      g.beginPath(); g.moveTo(x0, horizon); g.lineTo(x1, S); g.lineTo(x2, S); g.lineTo(x3, horizon); g.fill()
+      g.fillStyle = 'rgba(60,30,10,0.5)'
+      g.beginPath(); g.moveTo(x0, horizon); g.lineTo(x1, S); g.lineTo(x1 + 1.5, S); g.lineTo(x0 + 0.3, horizon); g.fill()
+    }
+    // Paint and lines, flattened into the floor's perspective.
+    g.save()
+    g.translate(S / 2, horizon)
+    g.scale(1, 0.32)
+    g.strokeStyle = 'rgba(255,255,255,0.9)'
+    g.lineWidth = 8
+    g.fillStyle = cols[0]
+    g.globalAlpha = 0.75
+    g.fillRect(-150, 300, 300, 1800)
+    g.globalAlpha = 1
+    g.strokeRect(-150, 300, 300, 1800)
+    g.beginPath(); g.arc(0, 2100 - 1800, 150, 0, Math.PI); g.stroke()
+    g.beginPath(); g.arc(0, 2400, 760, Math.PI * 1.08, Math.PI * 1.92); g.stroke()
+    g.restore()
+    const shine = g.createRadialGradient(S / 2, S * 0.55, 10, S / 2, S * 0.6, S * 0.6)
+    shine.addColorStop(0, 'rgba(255,240,210,0.35)')
+    shine.addColorStop(1, 'rgba(0,0,0,0.5)')
+    g.fillStyle = shine
+    g.fillRect(0, horizon, S, S - horizon)
+  } else if (kind === 'comic') {
+    // Comic burst: rays from behind the player in two palette colours,
+    // halftone dots fading out, a jagged pop outline.
+    const c1 = cols[0], c2 = cols[1] || '#ffd23f'
+    g.fillStyle = c2
+    g.fillRect(0, 0, S, S)
+    const cx = S / 2, cy = S * 0.45
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2
+      g.fillStyle = i % 2 ? c1 : c2
+      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, S * 1.2, a, a + Math.PI * 2 / 28); g.closePath(); g.fill()
+    }
+    g.fillStyle = 'rgba(0,0,0,0.35)'
+    for (let y = 0; y < S; y += 16) for (let x = 0; x < S; x += 16) {
+      const d = Math.hypot(x - cx, y - cy) / S
+      const rad = Math.max(0, (d - 0.15) * 9)
+      if (rad > 0.3) { g.beginPath(); g.arc(x + (y % 32 ? 8 : 0), y, Math.min(7, rad), 0, Math.PI * 2); g.fill() }
+    }
+    // Starburst behind the player.
+    g.fillStyle = '#fff'
+    g.strokeStyle = '#111'
+    g.lineWidth = 10
+    g.beginPath()
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI * 2, rad = (i % 2 ? 0.26 : 0.36) * S * (0.9 + r() * 0.2)
+      const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad
+      i ? g.lineTo(x, y) : g.moveTo(x, y)
+    }
+    g.closePath(); g.stroke(); g.fill()
+  } else if (kind === 'fire') {
+    // On fire: flames licking up from the bottom, orange to the team colour
+    // at the tips, embers rising.
+    g.fillStyle = '#060204'
+    g.fillRect(0, 0, S, S)
+    g.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < 90; i++) {
+      const x = r() * S, w = 40 + r() * 120, h = S * (0.3 + r() ** 1.5 * 0.65)
+      const fl = g.createLinearGradient(0, S, 0, S - h)
+      fl.addColorStop(0, 'rgba(255,220,120,0.5)')
+      fl.addColorStop(0.35, 'rgba(255,110,20,0.35)')
+      fl.addColorStop(0.75, cols[0] + '55')
+      fl.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = fl
+      g.beginPath()
+      g.moveTo(x - w / 2, S)
+      g.quadraticCurveTo(x - w * 0.6 + (r() - 0.5) * 60, S - h * 0.5, x + (r() - 0.5) * 40, S - h)
+      g.quadraticCurveTo(x + w * 0.6 + (r() - 0.5) * 60, S - h * 0.5, x + w / 2, S)
+      g.fill()
+    }
+    for (let i = 0; i < 220; i++) {
+      const x = r() * S, y = S * (0.1 + r() * 0.85), s2 = 1 + r() * 3
+      g.fillStyle = `rgba(255,${150 + Math.floor(r() * 100)},60,${0.3 + r() * 0.6})`
+      g.fillRect(x, y, s2, s2)
+    }
+    g.globalCompositeOperation = 'source-over'
+  } else if (kind === 'mesh') {
+    // Jersey mesh: the perforated fabric of a game jersey in the lead colour,
+    // with a trim stripe in the second colour and soft folds.
+    g.fillStyle = cols[0]
+    g.fillRect(0, 0, S, S)
+    const fold = g.createLinearGradient(0, 0, S, S)
+    for (let i = 0; i <= 6; i++) fold.addColorStop(i / 6, i % 2 ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.08)')
+    g.fillStyle = fold
+    g.fillRect(0, 0, S, S)
+    g.fillStyle = 'rgba(0,0,0,0.45)'
+    for (let y = 0; y < S; y += 9) for (let x = (y / 9) % 2 ? 4.5 : 0; x < S; x += 9) { g.beginPath(); g.ellipse(x, y, 2.4, 1.8, 0, 0, Math.PI * 2); g.fill() }
+    const trim = cols[1] || '#ffffff'
+    g.fillStyle = trim
+    g.fillRect(0, S * 0.08, S, 14); g.fillRect(0, S * 0.08 + 22, S, 5)
+    g.fillRect(0, S * 0.88, S, 14); g.fillRect(0, S * 0.88 - 12, S, 5)
+  } else if (kind === 'ball') {
+    // Ball seams: a giant basketball filling the frame behind the player,
+    // pebbled leather, black channels.
+    const cx = S / 2, cy = S * 0.5, R = S * 0.62
+    const ballG = g.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R)
+    ballG.addColorStop(0, '#f39a4a')
+    ballG.addColorStop(0.6, '#c8601d')
+    ballG.addColorStop(1, '#5a2408')
+    g.fillStyle = ballG
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill()
+    g.fillStyle = 'rgba(70,25,0,0.35)'
+    for (let i = 0; i < 9000; i++) { const x = r() * S, y = r() * S; if (Math.hypot(x - cx, y - cy) < R) g.fillRect(x, y, 1.5, 1.5) }
+    g.strokeStyle = '#1a0d05'
+    g.lineWidth = 12
+    g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke()
+    g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke()
+    g.beginPath(); g.ellipse(cx - R * 1.05, cy, R * 0.75, R * 1.1, 0, -Math.PI / 2.6, Math.PI / 2.6); g.stroke()
+    g.beginPath(); g.ellipse(cx + R * 1.05, cy, R * 0.75, R * 1.1, 0, Math.PI - Math.PI / 2.6, Math.PI + Math.PI / 2.6); g.stroke()
   } else if (kind === 'spotlight') {
     const gr = g.createRadialGradient(S / 2, S * 0.42, 10, S / 2, S * 0.5, S * 0.75)
     gr.addColorStop(0, cols[0])

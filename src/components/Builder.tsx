@@ -50,7 +50,7 @@ const CLEAR_FACES = ['Jersey', 'None', 'Score', 'Category', 'Legal']
 const LED_STYLES: [LedStyle, string][] = [['static', 'Static'], ['flow', 'Flow'], ['pulse', 'Pulse'], ['sparkle', 'Sparkle'], ['ticker', 'Ticker']]
 const FOILS: [FoilKind, string][] = [['off', 'Off'], ['rainbow', 'Rainbow'], ['gold', 'Gold'], ['chrome', 'Chrome'], ['galactic', 'Galactic'], ['team', 'Team']]
 const FINISHES: [Finish, string][] = [['original', 'Original'], ['gold', 'Gold'], ['chrome', 'Chrome'], ['team', 'Team'], ['custom', 'Custom']]
-const BACKDROPS: [Backdrop, string][] = [['none', 'None'], ['galactic', 'Galactic'], ['omega', 'Omega'], ['voltage', 'Voltage'], ['cosmic', 'Cosmic'], ['confetti', 'Confetti'], ['crystal', 'Crystal'], ['spotlight', 'Spotlight'], ['wash', 'Team Wash']]
+const BACKDROPS: [Backdrop, string][] = [['none', 'None'], ['galactic', 'Galactic'], ['omega', 'Omega'], ['voltage', 'Voltage'], ['cosmic', 'Cosmic'], ['confetti', 'Confetti'], ['crystal', 'Crystal'], ['arena', 'Arena Lights'], ['hardwood', 'Hardwood'], ['comic', 'Comic Burst'], ['fire', 'On Fire'], ['mesh', 'Jersey Mesh'], ['ball', 'Ball Seams'], ['spotlight', 'Spotlight'], ['wash', 'Team Wash']]
 const STILLS = [['idle', 'Front'], ['player', 'Player'], ['score', 'Cover'], ['jersey', 'Logo'], ['nft', 'Number']] as const
 const BACKGROUNDS = ['05060a', '000000', '10141f', '1b1030', '0d2018', 'f2f2f0']
 
@@ -297,7 +297,7 @@ export default function Builder() {
         {/* ── Left: what the moment is ── */}
         <aside className="builder-panel left" aria-label="Moment settings">
           <div className="builder-scroll">
-          <Section title="Chassis" step={1}>
+          <Section title="Chassis" step={1} help="The real Top Shot moment your build is made from. Tier and Parallel pick the cube, frame and finishes; some tiers offer a Design. Glow sets how bright the edge lights are; Glow Pulse makes them breathe.">
             <label>Tier
               <div className="seg tiers">
                 {TIERS.filter(t => data?.donors.some(d => d.tier === t)).map(t => (
@@ -324,7 +324,7 @@ export default function Builder() {
             <label className="check"><input type="checkbox" checked={cfg.pulse === '1'} onChange={e => set('pulse', e.target.checked ? '1' : '0')} /> Glow Pulse</label>
           </Section>
 
-          <Section title="Front Image" step={2}>
+          <Section title="Front Image" step={2} help="The art on the front face. Upload any image; square works best. If it has a transparent background (a cut-out player), pick a Backdrop to sit behind it. Brightness adjusts your image only.">
             <label className="file">Front Face <small>A square image works best; images with transparent backgrounds allow for backdrops.</small>
               <input type="file" accept="image/*" onChange={pickFront} />
               {cfg.front && <span className="thumb"><img src={cfg.front} alt="" /><button type="button" onClick={() => onPlayer('front', '')}>Remove</button></span>}
@@ -342,7 +342,7 @@ export default function Builder() {
             {cutout && <p className="hint">Your cut-out sits over the backdrop, in your team colors.</p>}
           </Section>
 
-          <Section title="Player" step={3}>
+          <Section title="Player" step={3} help="Name prints on the glass; Jersey Number builds the 3D digits. Team sets the logo and the colors. Upload a Custom Logo (SVG for raised 3D, PNG for flat) to replace the team logo, and turn on Side Logo to put it on the cover face.">
             <div className="pair">
               <label>Name<input value={cfg.name} onChange={e => onPlayer('name', e.target.value)} maxLength={22} /></label>
               <label>Jersey Number<input value={cfg.number} onChange={e => onNumber('number', e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" /></label>
@@ -376,7 +376,7 @@ export default function Builder() {
             </label>
           </Section>
 
-          <Section title="Signature" step={4}>
+          <Section title="Signature" step={4} help="An autograph printed on the glass above the name. Type it and pick a style, or draw your own. Ink sets its color.">
             <label>Type It<input value={cfg.sig} onChange={e => onPlayer('sig', e.target.value)} maxLength={28} placeholder="Type a signature" disabled={!!sigImage} /></label>
             <label>Style
               <div className="seg fonts">
@@ -394,7 +394,7 @@ export default function Builder() {
             </div>
           </Section>
 
-          <Section title="Set Cover" step={5}>
+          <Section title="Set Cover" step={5} help="The lettering on the cover face, made to match the jersey number side. Pick how it animates; Text Glow sets how bright the letters are. Hidden while Side Logo is on.">
             <label>Cover Text<input value={cfg.cover} onChange={e => onCover('cover', e.target.value.toUpperCase())} maxLength={18} disabled={cfg.side === '1'} /></label>
             {cfg.side === '1' && <p className="hint">Hidden while the side logo is on.</p>}
             <label>Animation
@@ -421,11 +421,11 @@ export default function Builder() {
         {/* ── Right: how it looks, and getting it out ── */}
         <aside className="builder-panel right" aria-label="Look and export">
           <div className="builder-scroll">
-          <Section title="Colors">
+          <Section title="Colors" help="The lead color drives the edge lights, glows and cover. Pick one of the team colors or any color. Each area below follows the lead until you give it its own; Reset hands it back.">
             {team && (
               <div className="team-tag">
                 {team.logoImage && <img src={team.logoImage} alt="" />}
-                <span>{team.name} colors</span>
+                <span>{team.name}</span>
               </div>
             )}
             {team && (
@@ -488,7 +488,7 @@ export default function Builder() {
             </div>
           </Section>
 
-          <Section title="Export">
+          <Section title="Export" help="Save Snapshot grabs the view as it is now. Copy Link shares your settings (not your uploaded images). Video Render saves a 1080² MP4; Still Images save a centered 1440² PNG of one face, optionally with a transparent background.">
             <fieldset className="plain" disabled={busyAll}>
             <h3 className="builder-sub">Snapshot &amp; Link</h3>
             <div className="builder-actions">
