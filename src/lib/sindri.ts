@@ -942,6 +942,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   }
   let coverMesh: THREE.MeshStandardMaterial | null = null
   const coverBoard = { value: null as THREE.Texture | null }, coverGainU = { value: 1 }
+  const coverTopU = { value: 0.94 }, coverFootU = { value: 0.65 }
   let coverBase: THREE.MeshStandardMaterial | null = null
   // Cover and number panels are built as matching stacks (face, backing,
   // edge trim). Pair them layer by layer so the cover can wear exactly the
@@ -1037,10 +1038,16 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
             coverMesh.onBeforeCompile = sh => {
               sh.uniforms.coverBoard = coverBoard
               sh.uniforms.coverGain = coverGainU
+              sh.uniforms.coverTop = coverTopU
+              sh.uniforms.coverFoot = coverFootU
               sh.vertexShader = 'varying vec2 vCoverUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vCoverUv = uv;')
-              sh.fragmentShader = 'uniform sampler2D coverBoard; uniform float coverGain; varying vec2 vCoverUv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+              sh.fragmentShader = 'uniform sampler2D coverBoard; uniform float coverGain; uniform float coverTop; uniform float coverFoot; varying vec2 vCoverUv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
                 vec3 board = texture2D(coverBoard, vCoverUv).rgb * coverGain;
                 float letter = clamp(dot(board, vec3(0.3333)) * 1.6, 0.0, 1.0);
+                // The cover face catches the studio lights harder than the
+                // number face, most toward its foot; the fabric is drawn down
+                // to read at the number panel's brightness.
+                diffuseColor.rgb *= mix(coverTop, coverFoot, smoothstep(0.2, 1.0, vCoverUv.y));
                 diffuseColor.rgb *= 1.0 - letter;
                 normal = normalize(mix(normal, nonPerturbedNormal, letter));
                 diffuseColor.rgb += clamp(board, 0.0, 1.0) * letter * 0.7;
@@ -1048,7 +1055,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
                 roughnessFactor = mix(roughnessFactor, 0.34, letter);
                 totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.0), letter) + board * mix(1.0, 0.62, letter);`)
             }
-            coverMesh.customProgramCacheKey = () => 'cover-board-1'
+            coverMesh.customProgramCacheKey = () => 'cover-board-2'
             disposables.push(coverMesh)
           }
           coverBoard.value = tex
