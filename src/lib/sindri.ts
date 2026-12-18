@@ -679,6 +679,44 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     root.updateMatrixWorld(true)
   }
 
+  // ── Foil sheen on the side panels and floor ───────────────────────────
+  const sheen = { ramp: { value: null as THREE.Texture | null }, amount: { value: 0 }, phase: { value: 0 } }
+  let sheenSpeed = 1
+  const sheened = new WeakSet<THREE.Material>()
+  const sheenPanels = () => {
+    const skip = /^(Number_(Left|Right).*|Builder_.*|Team_Logo.*)$|Wire/i
+    const nodes = [byName('NFT_MODEL'), byName('Game_MODEL'), byName('b_floorPanel')]
+    for (const n of nodes) n?.traverse(o => {
+      for (let p: THREE.Object3D | null = o; p && p !== n; p = p.parent) if (skip.test(p.name)) return
+      if (!(o instanceof THREE.Mesh)) return
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!(m instanceof THREE.MeshStandardMaterial) || sheened.has(m)) continue
+        sheened.add(m)
+        const prev = m.onBeforeCompile
+        m.onBeforeCompile = (sh, r) => {
+          prev?.call(m, sh, r)
+          sh.uniforms.sheenRamp = sheen.ramp
+          sh.uniforms.sheenAmt = sheen.amount
+          sh.uniforms.sheenPhase = sheen.phase
+          sh.fragmentShader = 'uniform sampler2D sheenRamp; uniform float sheenAmt; uniform float sheenPhase;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+            if (sheenAmt > 0.0) {
+              vec3 vdir = normalize(vViewPosition);
+              float facing = abs(dot(normal, vdir));
+              // Indexed by view angle and a little by position, so a flat
+              // panel bands and shifts as it turns.
+              float idx = dot(normal.xy, vec2(0.9, 0.6)) + dot(vdir.xy, vec2(0.8, 0.5)) * 1.5 + sheenPhase;
+              vec3 f = texture2D(sheenRamp, vec2(fract(idx), 0.5)).rgb;
+              outgoingLight += f * sheenAmt * (0.25 + 0.75 * pow(1.0 - facing, 1.5));
+            }
+            #include <opaque_fragment>`)
+        }
+        const key = m.customProgramCacheKey.bind(m)
+        m.customProgramCacheKey = () => key() + '|sheen'
+        m.needsUpdate = true
+      }
+    })
+  }
+
   let time = 0
   const ctx: FrameCtx = { time: 0, videoAlpha: 0, glass }
   const update = (dt: number) => {
@@ -715,6 +753,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     }
     const want = shiftFor.get(currentClip) ?? 0
     shiftNow += (want - shiftNow) * Math.min(1, dt * 3)
+    sheen.phase.value = time * 0.04 * sheenSpeed
     if (glass.lerp < 1) glass.lerp = Math.min(1, glass.lerp + dt * 2.5)
     videoAlpha += (videoTarget - videoAlpha) * Math.min(1, dt * 4)
     ctx.time = time
@@ -1133,7 +1172,15 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       for (const p of teamPaints) p(strength)
     },
     setFoil(o) {
-      for (const idx of [frontMat, coverMat]) if (idx !== undefined && idx >= 0) built.get(idx)?.foil?.(o)
+      // The front carries the foil in full. The other faces (cover, number
+      // panel, floor) take it as a soft sheen that only shows as the cube
+      // turns, so the set's design stays the star.
+      if (frontMat !== undefined && frontMat >= 0) built.get(frontMat)?.foil?.(o)
+      if (coverMat !== undefined && coverMat >= 0) built.get(coverMat)?.foil?.({ ...o, amount: o.amount * 0.3 })
+      sheen.ramp.value = o.ramp
+      sheen.amount.value = o.ramp ? o.amount * 0.3 : 0
+      sheenSpeed = o.speed
+      if (o.ramp) sheenPanels()
     },
     setFinish(part, finish, color) {
       finishes[part] = finish

@@ -138,7 +138,7 @@ export function imageTexture(src: string): Promise<THREE.Texture> {
 // these backdrops, drawn here in the team palette. A photo with its own
 // background is used as it is.
 
-export type Backdrop = 'none' | 'galactic' | 'spotlight' | 'wash'
+export type Backdrop = 'none' | 'galactic' | 'omega' | 'voltage' | 'cosmic' | 'confetti' | 'crystal' | 'spotlight' | 'wash'
 
 function rand(seed: number) {
   let t = seed >>> 0
@@ -220,6 +220,151 @@ export function backdrop(kind: Exclude<Backdrop, 'none'>, palette: string[]): HT
       g.fillStyle = st
       g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
     }
+  } else if (kind === 'omega' || kind === 'voltage') {
+    // After the Omega and Voltage parallels' foils: an iridescent pink,
+    // cyan and blue swirl. Omega is a tight spiral broken into pixels;
+    // Voltage a smooth radial sweep from the centre with lightning.
+    const omega = kind === 'omega'
+    const n = omega ? 96 : 256
+    const sw = canvas(n, n), sx = sw.getContext('2d')!
+    const im = sx.createImageData(n, n)
+    const stops = [[0.25, 0.85, 1], [0.3, 0.45, 1], [0.6, 0.35, 1], [1, 0.4, 0.85], [0.95, 0.65, 0.95], [0.25, 0.85, 1]]
+    const ramp = (t: number) => {
+      t = ((t % 1) + 1) % 1
+      const f = t * (stops.length - 1), i = Math.floor(f), k = f - i
+      return stops[i].map((v, j) => v + (stops[i + 1][j] - v) * k)
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const dx = x / n - 0.5, dy = y / n - 0.5
+      const rr = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / (Math.PI * 2)
+      const t = omega ? a + rr * 2.2 + (r() - 0.5) * 0.04 : 0.35 + 0.3 * Math.sin(a * Math.PI * 2) + rr * 0.5
+      const c = ramp(t)
+      const k = omega ? 0.7 + 0.3 * Math.min(1, rr * 2.4) : 0.55 + 0.45 * Math.min(1, rr * 1.8)
+      const o = (y * n + x) * 4
+      im.data[o] = c[0] * 255 * k; im.data[o + 1] = c[1] * 255 * k; im.data[o + 2] = c[2] * 255 * k; im.data[o + 3] = 255
+    }
+    sx.putImageData(im, 0, 0)
+    g.imageSmoothingEnabled = !omega
+    g.drawImage(sw, 0, 0, S, S)
+    g.imageSmoothingEnabled = true
+    if (omega) {
+      // Pixel grid, like the swirl-pixel foil's cells.
+      g.fillStyle = 'rgba(0,0,0,0.18)'
+      const cell = S / n
+      for (let i = 0; i <= n; i++) { g.fillRect(i * cell, 0, 1, S); g.fillRect(0, i * cell, S, 1) }
+    } else {
+      // Lightning forks from the edges toward the middle.
+      g.globalCompositeOperation = 'lighter'
+      g.lineCap = 'round'
+      for (let b = 0; b < 7; b++) {
+        const ang = r() * Math.PI * 2
+        let x = S / 2 + Math.cos(ang) * S * 0.72, y = S / 2 + Math.sin(ang) * S * 0.72
+        const pts: [number, number][] = [[x, y]]
+        for (let i = 0; i < 14; i++) {
+          x += (S / 2 - x) * 0.11 + (r() - 0.5) * 40
+          y += (S / 2 - y) * 0.11 + (r() - 0.5) * 40
+          pts.push([x, y])
+        }
+        for (const [w, a] of [[14, 0.12], [5, 0.35], [1.6, 0.95]] as const) {
+          g.strokeStyle = `rgba(255,240,255,${a})`
+          g.lineWidth = w
+          g.beginPath()
+          pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)))
+          g.stroke()
+        }
+      }
+      g.globalCompositeOperation = 'source-over'
+    }
+    // Darker behind the player.
+    const hole = g.createRadialGradient(S / 2, S * 0.6, S * 0.05, S / 2, S * 0.6, S * 0.5)
+    hole.addColorStop(0, 'rgba(0,0,10,0.45)')
+    hole.addColorStop(1, 'rgba(0,0,10,0)')
+    g.fillStyle = hole
+    g.fillRect(0, 0, S, S)
+  } else if (kind === 'cosmic') {
+    // Deep space: a glowing horizon of light in the palette, rays fanning
+    // out from it, nebula cloud and stars.
+    const cx = S / 2, cy = S * 0.42
+    g.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < 140; i++) {
+      const a = r() * Math.PI * 2, w = 0.004 + r() ** 3 * 0.05
+      const col = r() < 0.4 ? '#ffffff' : cols[Math.floor(r() * cols.length)]
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.9)
+      gr.addColorStop(0, col)
+      gr.addColorStop(1, 'rgba(0,0,0,0)')
+      g.globalAlpha = 0.04 + r() * 0.16
+      g.fillStyle = gr
+      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, S, a, a + w); g.closePath(); g.fill()
+    }
+    g.globalAlpha = 1
+    for (let i = 0; i < 40; i++) {
+      const x = r() * S, y = r() * S, rad = S * (0.08 + r() * 0.22)
+      const neb = g.createRadialGradient(x, y, 0, x, y, rad)
+      const col = cols[Math.floor(r() * cols.length)]
+      neb.addColorStop(0, col)
+      neb.addColorStop(1, 'rgba(0,0,0,0)')
+      g.globalAlpha = 0.05 + r() * 0.08
+      g.fillStyle = neb
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
+    }
+    g.globalAlpha = 1
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.35)
+    core.addColorStop(0, 'rgba(255,255,255,0.9)')
+    core.addColorStop(0.15, cols[0])
+    core.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = core
+    g.fillRect(0, 0, S, S)
+    for (let i = 0; i < 600; i++) {
+      const x = r() * S, y = r() * S, s = r() ** 5 * 2.4 + 0.5
+      g.globalAlpha = 0.3 + r() * 0.7
+      g.fillStyle = '#fff'
+      g.fillRect(x, y, s, s)
+    }
+    g.globalAlpha = 1
+  } else if (kind === 'confetti') {
+    // After the Championship parallel: gold and palette confetti drifting
+    // over a warm dark ground.
+    const bgG = g.createRadialGradient(S / 2, S * 0.35, 10, S / 2, S / 2, S * 0.8)
+    bgG.addColorStop(0, '#3a2a10')
+    bgG.addColorStop(1, '#07060a')
+    g.fillStyle = bgG
+    g.fillRect(0, 0, S, S)
+    const golds = ['#ffd36b', '#f2b33d', '#fff1c2', '#c98a1e']
+    for (let i = 0; i < 520; i++) {
+      const x = r() * S, y = r() * S, w = 5 + r() * 14, h = 3 + r() * 7
+      g.save()
+      g.translate(x, y)
+      g.rotate(r() * Math.PI)
+      g.globalAlpha = 0.35 + r() * 0.65
+      g.fillStyle = r() < 0.7 ? golds[Math.floor(r() * golds.length)] : cols[Math.floor(r() * cols.length)]
+      r() < 0.3 ? (g.beginPath(), g.arc(0, 0, h * 0.7, 0, Math.PI * 2), g.fill()) : g.fillRect(-w / 2, -h / 2, w, h)
+      g.restore()
+    }
+    g.globalAlpha = 1
+  } else if (kind === 'crystal') {
+    // Faceted gemstone: triangles in shades of the palette with bright
+    // edges, like the Ultimate crystal.
+    const n = 9, cell = S / n
+    const pts: [number, number][][] = []
+    for (let y = 0; y <= n; y++) { pts.push([]); for (let x = 0; x <= n; x++) pts[y].push([x * cell + (x % n ? (r() - 0.5) * cell * 0.7 : 0), y * cell + (y % n ? (r() - 0.5) * cell * 0.7 : 0)]) }
+    const tri = (a: [number, number], b: [number, number], c: [number, number]) => {
+      const col = cols[Math.floor(r() * cols.length)]
+      const gr = g.createLinearGradient(a[0], a[1], c[0], c[1])
+      gr.addColorStop(0, col)
+      gr.addColorStop(1, '#05050a')
+      g.globalAlpha = 0.35 + r() * 0.55
+      g.fillStyle = gr
+      g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.closePath(); g.fill()
+      g.globalAlpha = 0.5
+      g.strokeStyle = 'rgba(255,255,255,0.35)'
+      g.lineWidth = 1
+      g.stroke()
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const a = pts[y][x], b = pts[y][x + 1], c = pts[y + 1][x + 1], d = pts[y + 1][x]
+      tri(a, b, c); tri(a, c, d)
+    }
+    g.globalAlpha = 1
   } else if (kind === 'spotlight') {
     const gr = g.createRadialGradient(S / 2, S * 0.42, 10, S / 2, S * 0.5, S * 0.75)
     gr.addColorStop(0, cols[0])
