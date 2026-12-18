@@ -28,7 +28,7 @@ const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 const DEFAULTS = {
   tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Your Name', number: '23',
   lead: '',
-  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe',
+  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
   edges: '', numcol: '', court: '', logocol: '',
   glow: '1', pulse: '0',
@@ -133,7 +133,7 @@ export default function Builder() {
     s.clearVideo()
     s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
-      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage, color: `#${c.sigcol}` }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
     ])
     const ramp = foilRamp(L.foil.kind, L.palette)
     preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
@@ -218,7 +218,7 @@ export default function Builder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit, cfg.numfin, cfg.numtint])
 
-  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, sigVersion])
+  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage, color: `#${cfg.sigcol}` }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, cfg.sigcol, sigVersion])
   useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [])
   const [cutout, setCutout] = useState(false)
   useTexture(scene, () => loadImage(cfg.front || FRONT).then(im => {
@@ -358,6 +358,9 @@ export default function Builder() {
                     style={{ fontFamily: `"${family}", cursive` }}>{cfg.sig.trim().split(/\s+/)[0]?.slice(0, 10) || l}</button>
                 ))}
               </div>
+            </label>
+            <label className="inline-color">Ink
+              <ColorPick value={`#${cfg.sigcol}`} active={cfg.sigcol !== 'ffffff'} label="Signature ink color" onChange={v => onPlayer('sigcol', v)} />
             </label>
             <SignaturePad image={sigImage} onOpen={() => show('player')} onChange={c => { setSigImage(c); setSigVersion(v => v + 1); show('player') }} />
           </Section>

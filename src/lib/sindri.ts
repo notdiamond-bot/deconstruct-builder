@@ -198,7 +198,10 @@ interface PointerTrack { mat: number; key: string[]; times: ArrayLike<number>; v
 
 function videoEl(src: string) {
   const v = document.createElement('video')
-  Object.assign(v, { crossOrigin: 'anonymous', muted: true, loop: true, playsInline: true, preload: 'auto', src })
+  // No src until a video view plays it: the Builder never shows the donor's
+  // video, so switching templates shouldn't fetch (or fail on) its .mp4.
+  Object.assign(v, { crossOrigin: 'anonymous', muted: true, loop: true, playsInline: true, preload: 'auto' })
+  v.dataset.lazy = src
   return v
 }
 
@@ -484,6 +487,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     if (mode) {
       const tex = mode === 'portrait' && portraitTex ? portraitTex : squareTex
       const el = mode === 'portrait' && portrait ? portrait : video
+      if (el && !el.getAttribute('src') && el.dataset.lazy) el.src = el.dataset.lazy
       for (const h of holo) {
         const u = (h.material as THREE.ShaderMaterial).uniforms
         if (u.videoTex) { u.videoTex.value = tex; u.hasVideo.value = tex ? 1 : 0 }
@@ -1087,7 +1091,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     },
     setIdleGlassFace(face) { idleFace = face; if (currentClip && !/NFT|Video/i.test(currentClip) && glass.to === (glassFaces.get('None') || null)) setFace('None', 'set') },
     clearVideo() {
-      for (const v of [video, portrait]) { if (v) { v.pause(); v.removeAttribute('src'); v.load() } }
+      for (const v of [video, portrait]) { if (v) { v.pause(); delete v.dataset.lazy; if (v.getAttribute('src')) { v.removeAttribute('src'); v.load() } } }
       for (const h of holo) { const u = (h.material as THREE.ShaderMaterial).uniforms; if (u.hasVideo) u.hasVideo.value = 0; if (u.videoTex) u.videoTex.value = null }
     },
     ballCenter: !byName('Team_Logo_Center_MODEL') && !!byName('Ball'),
@@ -1161,7 +1165,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     setVideo(url) {
       for (const v of [video, portrait]) {
         if (!v) continue
-        v.dataset.orig ??= v.src
+        v.dataset.orig ??= v.getAttribute('src') || v.dataset.lazy || ''
         v.src = url || v.dataset.orig
         v.play().catch(() => {})
       }

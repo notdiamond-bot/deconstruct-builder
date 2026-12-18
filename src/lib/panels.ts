@@ -55,6 +55,8 @@ export interface Signature {
   font?: SigFont
   /** Drawn (white strokes on transparent); used over text. */
   image?: HTMLCanvasElement | HTMLImageElement | null
+  /** Ink colour, '#rrggbb'. White by default. */
+  color?: string
 }
 
 // The signature is printed on the glass with the name, the way an autograph
@@ -78,11 +80,14 @@ export async function playerPanel(name: string, sig: Signature = {}) {
   }
   const sigText = sig.text?.trim()
   if (sig.image || sigText) {
+    // Ink on its own layer, tinted, then laid on with a glow of the same colour.
+    const ink = sig.color || '#ffffff'
+    const layer = canvas(), outer = g
+    {
+    const g = layer.getContext('2d')!
     g.save()
     g.translate(S * 0.56, S * 0.74)
     g.rotate(-0.1)
-    g.shadowColor = 'rgba(255,255,255,0.75)'
-    g.shadowBlur = 14
     if (sig.image) {
       const sw = S * 0.66, sh = sw * (sig.image.height / sig.image.width)
       g.drawImage(sig.image, -sw / 2, -sh / 2, sw, sh)
@@ -97,6 +102,15 @@ export async function playerPanel(name: string, sig: Signature = {}) {
       g.fillText(sigText, 0, 0)
     }
     g.restore()
+    g.globalCompositeOperation = 'source-in'
+    g.fillStyle = ink
+    g.fillRect(0, 0, S, S)
+    }
+    outer.save()
+    outer.shadowColor = ink + 'bf'
+    outer.shadowBlur = 14
+    outer.drawImage(layer, 0, 0)
+    outer.restore()
   }
   return texture(c)
 }
