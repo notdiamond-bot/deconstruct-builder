@@ -23,13 +23,29 @@ export async function readLogoFile(file: File): Promise<CustomLogoFile> {
 
 function svgShapes(text: string) {
   const data = new SVGLoader().parse(text)
-  const shapes: THREE.Shape[] = []
-  for (const p of data.paths) {
+  const filled = data.paths.filter(p => {
     const fill = (p.userData as { style?: { fill?: string } } | undefined)?.style?.fill
-    if (fill === 'none' || fill === 'transparent') continue
-    shapes.push(...SVGLoader.createShapes(p))
+    return fill !== 'none' && fill !== 'transparent'
+  })
+  const all = filled.map(p => ({ p, shapes: SVGLoader.createShapes(p) }))
+  const bounds = (shapes: THREE.Shape[]) => {
+    const b = new THREE.Box2()
+    for (const s of shapes) for (const pt of s.getPoints()) b.expandByPoint(pt)
+    return b
   }
-  return shapes
+  const whole = bounds(all.flatMap(a => a.shapes))
+  const area = (b: THREE.Box2) => { const s = b.getSize(new THREE.Vector2()); return s.x * s.y }
+  // Exports from design tools often lay a background (a white or solid
+  // artboard rectangle) under the art. Raised, it would bury the logo in a
+  // slab: a plain rectangle covering nearly the whole drawing is dropped.
+  const kept = all.filter(({ shapes }) => {
+    if (all.length < 2 || shapes.length !== 1 || shapes[0].holes.length) return true
+    const pts = shapes[0].getPoints()
+    const b = bounds(shapes)
+    const rectish = pts.length <= 6 || Math.abs(THREE.ShapeUtils.area(pts)) > area(b) * 0.98
+    return !(rectish && area(b) >= area(whole) * 0.9)
+  })
+  return kept.flatMap(k => k.shapes)
 }
 
 /** Geometry (and, for a PNG, its own material) in a unit-free space, facing +z. */
