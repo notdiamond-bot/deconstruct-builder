@@ -4,6 +4,7 @@ import type * as THREE from 'three'
 import { buildSindriScene, fetchSindriAt, type Finish, type InteractiveScene, type Zones } from '../lib/sindri'
 import { blankPanel, coverGain, foilRamp, frontTexture, hasCutout, ledBoard, loadImage, playerPanel, SIG_FONTS, type Backdrop, type FoilKind, type LedBoard, type LedStyle, type SigFont } from '../lib/panels'
 import type { MomentScene } from '../lib/types'
+import { readLogoFile, type CustomLogoFile } from '../lib/customLogo'
 import { Viewer3D, type Loaded, type ViewerHandle } from './Viewer3D'
 
 // Build your own 3D moment. A real Top Shot model is the chassis: tier and
@@ -119,6 +120,9 @@ export default function Builder() {
   // never flash up. The effects below then keep it in step with edits.
   // A drawn signature stays on the device, like the image.
   const [sigImage, setSigImage] = useState<HTMLCanvasElement | null>(null)
+  // An uploaded logo stays on the device too (not in the link).
+  const [logo, setLogo] = useState<{ file: CustomLogoFile; name: string; url: string } | null>(null)
+  const [logoError, setLogoError] = useState('')
   const [sigVersion, setSigVersion] = useState(0)
   const latest = useRef({ cfg, team, palette, data, zones, glow, foil, lead, sigImage })
   latest.current = { cfg, team, palette, data, zones, glow, foil, lead, sigImage }
@@ -178,6 +182,19 @@ export default function Builder() {
     if (!scene || !team) return
     scene.custom.setSideLogo(cfg.side === '1', team).catch(() => {})
   }, [scene, team, cfg.side])
+
+  // Re-seated on every new chassis, and whenever it changes.
+  useEffect(() => { scene?.custom.setCustomLogo(logo?.file || null).catch(() => {}) }, [scene, logo])
+  const pickLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setLogoError('')
+    readLogoFile(f).then(file => {
+      setLogo(old => { if (old) URL.revokeObjectURL(old.url); return { file, name: f.name, url: URL.createObjectURL(f) } })
+      show('jersey')
+    }).catch(err => setLogoError(err instanceof Error && err.message ? err.message : 'That file could not be read.'))
+  }
 
   useEffect(() => { scene?.custom.setGlow(glow, cfg.pulse === '1') }, [scene, glow, cfg.pulse])
 
@@ -341,6 +358,11 @@ export default function Builder() {
                 </div>
               </label>
             )}
+            <label className="file">Custom Logo <small>An SVG is raised in 3D and takes the logo finish; a PNG prints flat. Replaces the team logo.</small>
+              <input type="file" accept=".svg,image/svg+xml,image/png" onChange={pickLogo} />
+              {logo && <span className="thumb"><img src={logo.url} alt="" /><button type="button" onClick={() => { URL.revokeObjectURL(logo.url); setLogo(null) }}>Remove</button></span>}
+              {logoError && <small className="error">{logoError}</small>}
+            </label>
             <label>Side Logo
               <div className="seg">
                 <button type="button" aria-pressed={cfg.side !== '1'} onClick={() => onCover('side', '0')}>Off</button>

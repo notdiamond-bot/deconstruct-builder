@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import type { MomentScene } from './types'
+import { buildLogo, fitInto, type CustomLogoFile } from './customLogo'
 import { buildDapperMaterial, type Built, type DapperData, type FoilOpts, type FrameCtx, type Params } from './sindriMaterials'
 
 /** Colour per area; any left out follows the lead colour. */
@@ -93,6 +94,8 @@ export interface Customizer {
   setCenterLogo(on: boolean, team: { glb: string }): Promise<void>
   /** The team's logo laid flat on the cover face (b_logoPanel), as Base Set does. */
   setSideLogo(on: boolean, team: { glb: string }): Promise<void>
+  /** An uploaded logo (SVG raised in 3D, PNG flat) in place of the team's, everywhere it shows; null for the team's own. */
+  setCustomLogo(f: CustomLogoFile | null): Promise<void>
   /** Whether this chassis has both jersey-number slots. */
   twoDigit: boolean
   /** A design with the team logo in the number's place (Ultimate Skyline). */
@@ -762,7 +765,8 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   const fittedLogo = (src: THREE.Object3D, look: THREE.Material | THREE.Material[] | undefined, into: THREE.Box3) => {
     const inner = new THREE.Group()
     for (const m of meshesOf(src)) {
-      const mesh = new THREE.Mesh(m.geometry, look || m.material)
+      const mesh = new THREE.Mesh(m.geometry, m.userData.flat ? m.material : look || m.material)
+      mesh.userData.flat = m.userData.flat
       if (m !== src) { mesh.position.copy(m.position); mesh.quaternion.copy(m.quaternion); mesh.scale.copy(m.scale) }
       inner.add(mesh)
     }
@@ -777,6 +781,57 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   }
   // Base Set's side logo, in its node's space: 0.67 wide, 0.0115 deep.
   const SIDE_BOX = new THREE.Box3(new THREE.Vector3(-0.3355, -0.3364, -0.0002), new THREE.Vector3(0.3355, 0.3364, 0.0114))
+
+  // The logo to seat: the team's from its .glb, or the uploaded one fitted
+  // to the team logo's bounds and transform (so every placement fits it the same way).
+  let userLogo: ReturnType<typeof buildLogo> | null = null
+  let lastTeam: { glb: string } | null = null
+  let centerOn = false, sideOn = false
+  const logoSrc = async (team: { glb: string }) => {
+    const src = (await parts(team.glb, renderer)).scene.getObjectByName('Team_Logo_Center_MODEL')
+    if (!userLogo || !src) return src
+    const ref = meshesOf(src)[0]
+    if (!ref) return src
+    ref.geometry.computeBoundingBox()
+    const geometry = fitInto(userLogo.geometry, ref.geometry.boundingBox!, !!userLogo.material)
+    disposables.push(geometry)
+    const mesh = new THREE.Mesh(geometry, userLogo.material || ref.material)
+    mesh.name = 'Team_Logo_Center_MODEL'
+    mesh.userData.flat = !!userLogo.material
+    mesh.position.copy(src.position); mesh.quaternion.copy(src.quaternion); mesh.scale.copy(src.scale)
+    return mesh
+  }
+
+  // The center logo (geometry swapped in) and, on numberless designs, the
+  // logo standing where the number goes (Team_Logo_Side<n>_MODEL on
+  // b_numberPanel), fitted to the original, in its pearlescent material.
+  const placeLogos = async (team: { glb: string }, logoNode = byName('Team_Logo_Center_MODEL')) => {
+    const donorLogo = await logoSrc(team)
+    if (!donorLogo) return
+    if (logoNode) {
+      swapGeometry(logoNode, donorLogo)
+      // A PNG prints flat in its own material; anything else keeps the chassis's.
+      for (const m of meshesOf(logoNode)) {
+        m.userData.chassisMat ??= m.userData.origMat || m.material
+        m.userData.flat = !!donorLogo.userData.flat
+        if (m.userData.flat) m.material = (donorLogo as THREE.Mesh).material
+        else if (m.material === userLogo?.material || m.userData.wasFlat) m.material = m.userData.chassisMat
+        m.userData.wasFlat = m.userData.flat
+      }
+      logoNode.visible = true
+    }
+    for (const n of numberLogos) {
+      n.parent?.getObjectByName('Builder_Number_Logo')?.removeFromParent()
+      const mesh = meshesOf(n)[0]
+      if (!mesh || !n.parent) continue
+      mesh.geometry.computeBoundingBox()
+      const holder = new THREE.Group()
+      holder.name = 'Builder_Number_Logo'
+      holder.position.copy(n.position); holder.quaternion.copy(n.quaternion); holder.scale.copy(n.scale)
+      holder.add(fittedLogo(donorLogo, (mesh.userData.origMat as THREE.Material) || mesh.material, mesh.geometry.boundingBox!))
+      n.parent.add(holder)
+    }
+  }
 
   const numberLogos: THREE.Object3D[] = []
   root.traverse(o => { if (/^Team_Logo_Side\d*_MODEL$/.test(o.name) && o.parent?.name === 'b_numberPanel') numberLogos.push(o) })
@@ -816,7 +871,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     const f = finishes[part]
     for (const n of nodes) n?.traverse(o => {
       // The glowing wire hangs off the digit; it keeps its light.
-      if (!(o instanceof THREE.Mesh) || /Wire/i.test(o.name)) return
+      if (!(o instanceof THREE.Mesh) || /Wire/i.test(o.name) || o.userData.flat) return
       o.userData.origMat ??= o.material
       o.material = f === 'original' ? o.userData.origMat : finishMat(f, part)
     })
@@ -944,25 +999,8 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       // print the donor's logo on the cover face too: Team_Logo_Side_MODEL,
       // or Team_Logo_Side1/2/…_MODEL. That face carries our cover, so they go.
       root.traverse(o => { if (/^Team_Logo_Side\d*_MODEL$/.test(o.name)) o.visible = false })
-      const g = await parts(team.glb, renderer)
-      const donorLogo = g.scene.getObjectByName('Team_Logo_Center_MODEL')
-      if (logoNode && donorLogo) { swapGeometry(logoNode, donorLogo); logoNode.visible = true }
-      // Numberless designs (Ultimate Skyline) stand the team logo where the
-      // number goes: Team_Logo_Side<n>_MODEL on b_numberPanel. Ours goes in
-      // its place, fitted to the original, in its pearlescent material.
-      if (donorLogo) {
-        for (const n of numberLogos) {
-          n.parent?.getObjectByName('Builder_Number_Logo')?.removeFromParent()
-          const mesh = meshesOf(n)[0]
-          if (!mesh || !n.parent) continue
-          mesh.geometry.computeBoundingBox()
-          const holder = new THREE.Group()
-          holder.name = 'Builder_Number_Logo'
-          holder.position.copy(n.position); holder.quaternion.copy(n.quaternion); holder.scale.copy(n.scale)
-          holder.add(fittedLogo(donorLogo, (mesh.userData.origMat as THREE.Material) || mesh.material, mesh.geometry.boundingBox!))
-          n.parent.add(holder)
-        }
-      }
+      lastTeam = team
+      await placeLogos(team, logoNode)
       const cols = (palette?.length ? palette : [team.primary, team.secondary].filter(Boolean) as string[]).map(h => new THREE.Color(h))
       if (!cols[0]) return
       const zone = (z: keyof Zones) => (zones?.[z] ? new THREE.Color(zones[z]!) : cols[0])
@@ -1106,9 +1144,9 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       const arrows = byName('b_logoArrowTransforms')
       ball.visible = !on
       if (arrows) arrows.visible = !on
+      centerOn = on
       if (!on) return
-      const g = await parts(team.glb, renderer)
-      const src = g.scene.getObjectByName('Team_Logo_Center_MODEL')
+      const src = await logoSrc(team)
       if (!src) { ball.visible = true; if (arrows) arrows.visible = true; return }
       // Seat the team logo where the rig holds the ball, with the logo's own
       // transform from its rig (both hang off b_logoSubTransforms), in the
@@ -1118,7 +1156,8 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       holder.name = 'Builder_Center_Logo'
       holder.position.copy(src.position); holder.quaternion.copy(src.quaternion); holder.scale.copy(src.scale)
       for (const m of meshesOf(src)) {
-        const mesh = new THREE.Mesh(m.geometry, ballMesh?.material || m.material)
+        const mesh = new THREE.Mesh(m.geometry, m.userData.flat ? m.material : ballMesh?.material || m.material)
+        mesh.userData.flat = m.userData.flat
         mesh.position.copy(m === src ? new THREE.Vector3() : m.position)
         if (m !== src) { mesh.quaternion.copy(m.quaternion); mesh.scale.copy(m.scale) }
         holder.add(mesh)
@@ -1132,9 +1171,9 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       // A later call wins: a slow logo load never lands after Off.
       const req = ++sideReq
       panel.getObjectByName('Builder_Side_Logo')?.removeFromParent()
+      sideOn = on
       if (!on) return
-      const g = await parts(team.glb, renderer)
-      const src = g.scene.getObjectByName('Team_Logo_Center_MODEL')
+      const src = await logoSrc(team)
       if (!src || req !== sideReq) return
       // Lay the team's 3D logo flat where Base Set seats its side logo: under
       // b_logoPanel, turned onto the cover face, in SIDE_BOX. It takes the chassis's own logo material, so
@@ -1160,6 +1199,16 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       holder.quaternion.set(0, Math.SQRT1_2, 0, Math.SQRT1_2)
       holder.add(inner)
       panel.add(holder)
+      if (finishes.logo !== 'original') applyFinish('logo')
+    },
+    async setCustomLogo(f) {
+      userLogo = f ? buildLogo(f) : null
+      if (userLogo) { disposables.push(userLogo.geometry); if (userLogo.material) disposables.push(userLogo.material) }
+      if (!lastTeam) return
+      const team = lastTeam
+      await placeLogos(team)
+      if (centerOn) await custom.setCenterLogo(true, team)
+      if (sideOn) await custom.setSideLogo(true, team)
       if (finishes.logo !== 'original') applyFinish('logo')
     },
     setVideo(url) {
