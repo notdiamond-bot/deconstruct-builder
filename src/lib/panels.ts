@@ -57,6 +57,9 @@ export interface Signature {
   image?: HTMLCanvasElement | HTMLImageElement | null
   /** Ink colour, '#rrggbb'. White by default. */
   color?: string
+  /** Where its centre sits on the glass, 0–1 across and down. Always kept wholly on the glass. */
+  x?: number
+  y?: number
 }
 
 // The signature is printed on the glass with the name, the way an autograph
@@ -86,7 +89,8 @@ export async function playerPanel(name: string, sig: Signature = {}) {
     {
     const g = layer.getContext('2d')!
     g.save()
-    g.translate(S * 0.56, S * 0.74)
+    // Drawn centred first; moved into place once its real extent is known.
+    g.translate(S / 2, S / 2)
     g.rotate(-0.1)
     if (sig.image) {
       const sw = S * 0.66, sh = sw * (sig.image.height / sig.image.width)
@@ -106,10 +110,28 @@ export async function playerPanel(name: string, sig: Signature = {}) {
     g.fillStyle = ink
     g.fillRect(0, 0, S, S)
     }
+    // The ink's actual extent (tilt and all), so it can be kept on the
+    // glass: never past the edges, glow included.
+    const M = 256, probe = canvas(M, M), pg = probe.getContext('2d', { willReadFrequently: true })!
+    pg.drawImage(layer, 0, 0, M, M)
+    const a = pg.getImageData(0, 0, M, M).data
+    let x0 = M, x1 = -1, y0 = M, y1 = -1
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
+      if (a[(y * M + x) * 4 + 3] < 8) continue
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+    }
+    let dx = 0, dy = 0
+    if (x1 >= 0) {
+      const k = S / M, pad = 44
+      const bx = x0 * k, by = y0 * k, bw = (x1 - x0 + 1) * k, bh = (y1 - y0 + 1) * k
+      const place = (want: number, size: number) => size >= S - 2 * pad ? S / 2 : Math.min(S - pad - size / 2, Math.max(pad + size / 2, want))
+      const cx = place((sig.x ?? 0.56) * S, bw), cy = place((sig.y ?? 0.74) * S, bh)
+      dx = cx - (bx + bw / 2); dy = cy - (by + bh / 2)
+    }
     outer.save()
     outer.shadowColor = ink + 'bf'
     outer.shadowBlur = 14
-    outer.drawImage(layer, 0, 0)
+    outer.drawImage(layer, dx, dy)
     outer.restore()
   }
   return texture(c)

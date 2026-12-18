@@ -29,7 +29,7 @@ const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 const DEFAULTS = {
   tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Enter Name', number: '23',
   lead: '',
-  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff',
+  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff', sigx: '0.56', sigy: '0.74',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
   edges: '', numcol: '', court: '', logocol: '',
   glow: '1', pulse: '0',
@@ -137,7 +137,7 @@ export default function Builder() {
     s.clearVideo()
     s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
-      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage, color: `#${c.sigcol}` }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage, color: `#${c.sigcol}`, x: Number(c.sigx), y: Number(c.sigy) }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
     ])
     const ramp = foilRamp(L.foil.kind, L.palette)
     preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
@@ -235,7 +235,7 @@ export default function Builder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit, cfg.numfin, cfg.numtint])
 
-  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage, color: `#${cfg.sigcol}` }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, cfg.sigcol, sigVersion])
+  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage, color: `#${cfg.sigcol}`, x: Number(cfg.sigx), y: Number(cfg.sigy) }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, cfg.sigcol, cfg.sigx, cfg.sigy, sigVersion])
   useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [])
   const [cutout, setCutout] = useState(false)
   useTexture(scene, () => loadImage(cfg.front || FRONT).then(im => {
@@ -396,6 +396,10 @@ export default function Builder() {
                 ))}
               </div>
             </label>
+            <div className="sig-place">
+              <span>Position <small>Drag to place it on the glass. It always stays fully on the panel.</small></span>
+              <PlacePad x={Number(cfg.sigx)} y={Number(cfg.sigy)} onChange={(x, y) => setCfg(c => ({ ...c, sigx: x.toFixed(3), sigy: y.toFixed(3) }))} onStart={() => show('player')} onReset={() => setCfg(c => ({ ...c, sigx: DEFAULTS.sigx, sigy: DEFAULTS.sigy }))} />
+            </div>
             <div className="sig-row">
               <span className="sig-ink">Ink
                 <ColorPick value={`#${cfg.sigcol}`} active={cfg.sigcol !== 'ffffff'} label="Signature ink color" onChange={v => onPlayer('sigcol', v)} />
@@ -675,6 +679,30 @@ function SignaturePad({ image, onChange, onOpen }: { image: HTMLCanvasElement | 
         <button type="button" className="btn" onClick={() => { const c = ref.current; c?.getContext('2d')!.clearRect(0, 0, c.width, c.height); dirty.current = false; onChange(null) }}>Clear</button>
         <button type="button" className="btn primary" onClick={() => setOpen(false)}>Done</button>
       </div>
+    </div>
+  )
+}
+
+/** A square standing for the glass: drag (or arrow-key) the dot to place something on it. */
+function PlacePad({ x, y, onChange, onStart, onReset }: { x: number; y: number; onChange: (x: number, y: number) => void; onStart?: () => void; onReset?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const clamp = (v: number) => Math.min(1, Math.max(0, v))
+  const at = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect()
+    onChange(clamp((e.clientX - r.left - 9) / (r.width - 18)), clamp((e.clientY - r.top - 9) / (r.height - 18)))
+  }
+  const key = (e: React.KeyboardEvent) => {
+    const d = e.shiftKey ? 0.1 : 0.02
+    const m = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key]
+    if (m) { e.preventDefault(); onChange(clamp(x + m[0]), clamp(y + m[1])) }
+  }
+  return (
+    <div className="placepad" ref={ref} role="slider" tabIndex={0} aria-label="Signature position" aria-valuetext={`${Math.round(x * 100)}% across, ${Math.round(y * 100)}% down`}
+      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); onStart?.(); at(e) }}
+      onPointerMove={e => { if (e.buttons) at(e) }}
+      onDoubleClick={onReset} onKeyDown={key}>
+      <span className="placepad-name" />
+      <i style={{ left: `calc(9px + ${x} * (100% - 18px))`, top: `calc(9px + ${y} * (100% - 18px))` }} />
     </div>
   )
 }

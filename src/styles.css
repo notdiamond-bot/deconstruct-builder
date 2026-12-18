@@ -252,3 +252,11 @@ a { color: inherit; }
 .builder .section > summary .help { margin-left: 6px; margin-right: auto; position: relative; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor; font: 600 10px/1 system-ui, sans-serif; font-style: normal; text-transform: none; letter-spacing: 0; cursor: help; }
 .builder .section > summary .help > span { display: none; position: absolute; left: -10px; top: calc(100% + 8px); width: min(260px, 70vw); padding: 9px 11px; border-radius: 8px; background: var(--ink-2, #1a1d24); border: 1px solid var(--line-2); color: var(--fg-2); font: 400 12px/1.45 system-ui, sans-serif; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 .builder .section > summary .help:hover > span, .builder .section > summary .help:focus > span { display: block; }
+
+/* Signature position pad: a mini glass panel */
+.builder .sig-place { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; font-size: 12px; color: var(--fg); font-weight: 600; }
+.builder .sig-place small { display: block; font-weight: 400; color: var(--fg-3); font-size: 11px; margin-top: 2px; }
+.builder .placepad { position: relative; width: 96px; height: 96px; border-radius: 8px; border: 1px solid var(--line-2); background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); cursor: crosshair; touch-action: none; }
+.builder .placepad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.builder .placepad .placepad-name { position: absolute; left: 4%; right: 40%; bottom: 7%; height: 6px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.builder .placepad i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(0,0,0,.5), 0 0 10px var(--accent); pointer-events: none; }
