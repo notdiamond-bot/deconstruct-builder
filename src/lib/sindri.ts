@@ -96,6 +96,8 @@ export interface Customizer {
   setSideLogo(on: boolean, team: { glb: string }): Promise<void>
   /** An uploaded logo (SVG raised in 3D, PNG flat) in place of the team's, everywhere it shows; null for the team's own. */
   setCustomLogo(f: CustomLogoFile | null): Promise<void>
+  /** Whether the front takes the Builder foil (its shader has a foil layer). */
+  foilable: boolean
   /** Whether this chassis has both jersey-number slots. */
   twoDigit: boolean
   /** A design with the team logo in the number's place (Ultimate Skyline). */
@@ -424,9 +426,9 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
     portrait: { label: 'Portrait', group: 'view', steps: [{ clip: 'EnterVideoPortrait', video: 'portrait' }, { clip: 'HoldOnVideoPortrait', loop: true, video: 'portrait' }], exit: { clip: 'ExitVideoPortrait', video: null } },
     turntable: { label: 'Turntable', group: 'view', steps: [{ clip: 'Turntable', loop: true }] },
     player: { label: 'Player', group: 'face', steps: [{ clip: 'PlayerView' }] },
-    score: { label: 'Score', group: 'face', steps: [{ clip: 'ScoreView' }] },
-    jersey: { label: 'Jersey', group: 'face', steps: [{ clip: 'JerseyView' }] },
-    nft: { label: 'Serial', group: 'face', steps: [{ clip: 'NFTView' }] },
+    score: { label: 'Cover', group: 'face', steps: [{ clip: 'ScoreView' }] },
+    jersey: { label: 'Logo', group: 'face', steps: [{ clip: 'JerseyView' }] },
+    nft: { label: 'Number', group: 'face', steps: [{ clip: 'NFTView' }] },
     legal: { label: 'Legal', group: 'face', steps: [{ clip: 'LegalView' }] },
     cinematic: { label: 'Cinematic', group: 'motion', steps: [{ clip: 'Complete' }, { clip: 'Interactive_Idle', loop: true }] },
     top: { label: 'Reveal', group: 'motion', steps: [{ clip: 'Interactive_Top' }, { clip: 'Interactive_Idle', loop: true }] },
@@ -940,10 +942,21 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
             // Where the cover lights (the lettering), the fabric doesn't show
             // through: the letters read solid, like the numerals.
             coverMesh.onBeforeCompile = sh => {
+              // The letters are also a smooth, polished face (no perforations)
+              // that catches the studio light as the cube turns, like the
+              // jersey numerals' glare.
               sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-                diffuseColor.rgb *= 1.0 - clamp(dot(totalEmissiveRadiance, vec3(0.3333)) * 1.6, 0.0, 1.0);`)
+                float letter = clamp(dot(totalEmissiveRadiance, vec3(0.3333)) * 1.6, 0.0, 1.0);
+                diffuseColor.rgb *= 1.0 - letter;
+                normal = normalize(mix(normal, nonPerturbedNormal, letter));
+                diffuseColor.rgb += clamp(totalEmissiveRadiance, 0.0, 1.0) * letter * 0.7;
+                metalnessFactor = mix(metalnessFactor, 0.9, letter);
+                roughnessFactor = mix(roughnessFactor, 0.34, letter);
+                // Some of the letters' own light gives way to the reflection,
+                // so together they read as bright as before.
+                totalEmissiveRadiance *= mix(1.0, 0.62, letter);`)
             }
-            coverMesh.customProgramCacheKey = () => 'cover-on-jersey'
+            coverMesh.customProgramCacheKey = () => 'cover-on-jersey-glare3'
             disposables.push(coverMesh)
           }
           coverMesh.emissiveMap = tex
@@ -1133,6 +1146,7 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       for (const h of holo) { const u = (h.material as THREE.ShaderMaterial).uniforms; if (u.hasVideo) u.hasVideo.value = 0; if (u.videoTex) u.videoTex.value = null }
     },
     ballCenter: !byName('Team_Logo_Center_MODEL') && !!byName('Ball'),
+    foilable: frontMat !== undefined && frontMat >= 0 && !!built.get(frontMat)?.foil,
     async setCenterLogo(on, team) {
       const ball = byName('Ball')
       if (!ball?.parent) return

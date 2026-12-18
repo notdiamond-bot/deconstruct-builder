@@ -239,3 +239,16 @@ a { color: inherit; }
 .builder .seg.fonts button { font-size: 15px; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 .builder .seg button:disabled { opacity: 0.4; cursor: default; }
 .builder .section-body:has(> .lead-row) { gap: 5px; }
+
+/* Signature: ink and draw on one line */
+.builder .sig-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.builder .sig-row .sig-ink { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg); font-weight: 600; }
+.builder .sig-row > .builder-actions { margin: 0; }
+.builder .sig-row > .sigpad { flex: 1 0 100%; }
+/* The team's logo labels its colors; it isn't one of them */
+.builder .team-tag { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--line-2); font-size: 11px; color: var(--fg-2); pointer-events: none; }
+.builder .team-tag img { width: 26px; height: 26px; object-fit: contain; }
+/* Section help */
+.builder .section > summary .help { margin-left: 6px; margin-right: auto; position: relative; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor; font: 600 10px/1 system-ui, sans-serif; font-style: normal; text-transform: none; letter-spacing: 0; cursor: help; }
+.builder .section > summary .help > span { display: none; position: absolute; left: -10px; top: calc(100% + 8px); width: min(260px, 70vw); padding: 9px 11px; border-radius: 8px; background: var(--ink-2, #1a1d24); border: 1px solid var(--line-2); color: var(--fg-2); font: 400 12px/1.45 system-ui, sans-serif; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.builder .section > summary .help:hover > span, .builder .section > summary .help:focus > span { display: block; }

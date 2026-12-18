@@ -210,9 +210,54 @@ export const Viewer3D = forwardRef<ViewerHandle, {
       setTimeout(() => rec.stop(), secs * 1000)
       }
     })).then(b => b ?? null)
+    const PAD = 0.07
+    const fitFrame = () => {
+      // Judged against the background colour, as the eye sees it: faint
+      // glow haze doesn't count as the subject.
+      const M = 256, c = document.createElement('canvas')
+      c.width = c.height = M
+      const g = c.getContext('2d', { willReadFrequently: true })!
+      const right = new THREE.Vector3(), up = new THREE.Vector3()
+      try {
+        for (let k = 0; k < 8; k++) {
+          composer.render()
+          g.clearRect(0, 0, M, M)
+          g.drawImage(renderer.domElement, 0, 0, M, M)
+          const d = g.getImageData(0, 0, M, M).data
+          const r0 = d[0], g0 = d[1], b0 = d[2]
+          let x0 = M, x1 = -1, y0 = M, y1 = -1
+          for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
+            const i = (y * M + x) * 4
+            if (Math.abs(d[i] - r0) + Math.abs(d[i + 1] - g0) + Math.abs(d[i + 2] - b0) < 40) continue
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+          }
+          if (x1 < 0) return
+          const cx = (x0 + x1 + 1) / M - 1, cy = 1 - (y0 + y1 + 1) / M
+          const ext = Math.max(x1 - x0 + 1, y1 - y0 + 1) / M
+          // Content touching an edge may run past it: zoom out before judging.
+          const clipped = x0 === 0 || y0 === 0 || x1 === M - 1 || y1 === M - 1
+          const kz = clipped ? 1.25 : ext / (1 - 2 * PAD)
+          if (!clipped && Math.abs(cx) < 0.004 && Math.abs(cy) < 0.004 && Math.abs(kz - 1) < 0.006) break
+          const dist = camera.position.distanceTo(controls.target)
+          const half = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+          camera.updateMatrixWorld()
+          right.setFromMatrixColumn(camera.matrixWorld, 0).normalize()
+          up.setFromMatrixColumn(camera.matrixWorld, 1).normalize()
+          const shift = right.multiplyScalar(cx * half * camera.aspect).addScaledVector(up, cy * half)
+          camera.position.add(shift)
+          controls.target.add(shift)
+          camera.position.sub(controls.target).multiplyScalar(kz).add(controls.target)
+          camera.updateMatrixWorld()
+        }
+      } finally { /* nothing to restore */ }
+    }
     stillRef.current = (id, px = 1440, transparent = false) => atSize(px, async im => {
       reset(im, id)
       await sleep(id === 'idle' ? 120 : im.settleSeconds(id) * 1000 + 250)
+      // Hold the pose and frame what's actually drawn: centred, with the
+      // same margin on every side of its longer dimension.
+      offline = true
+      try { fitFrame() } finally { offline = false; last = performance.now() }
       const bg = scene.background
       if (transparent) { scene.background = null; renderer.setClearColor(0x000000, 0) }
       composer.render()

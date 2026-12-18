@@ -117,7 +117,7 @@ Each zone follows the lead colour unless it's set. Colours are normalised, then 
 - **Styles:** Static, Flow, Pulse, Sparkle, Ticker.
 
 ### Front backdrop
-Top Shot's fronts are layered art: a set background, the player cut out over it, sometimes a foreground. Galactic editions bake the streak background into each edition's own image (for example `…RhyneHoward_Standard_holofoil.jpg`), so there's no reusable layer to take. `frontTexture` in `panels.ts` draws our own backdrop in the team palette instead: Galactic (light streaks and glitter), Spotlight or Team Wash. Any front image with real transparency (`hasCutout`) goes on top, with a soft rim of the lead colour. A photo with its own background is used as it is.
+Top Shot's fronts are layered art: a set background, the player cut out over it, sometimes a foreground. Galactic editions bake the streak background into each edition's own image (for example `…RhyneHoward_Standard_holofoil.jpg`), so there's no reusable layer to take. `frontTexture` in `panels.ts` draws our own backdrop in the team palette instead: Galactic (after the real parallel's `frame_leg5_holo_pattern`: broken vertical streaks and stars, dark behind the player, coloured by a fixed cyan→blue→violet→magenta sweep rather than team colours), Spotlight or Team Wash. Any front image with real transparency (`hasCutout`) goes on top, with a soft rim of the lead colour. A photo with its own background is used as it is.
 
 ### Foil
 The holo shader looks the foil up along a colour ramp by view angle. Ours are drawn by `foilRamp`: Rainbow, Gold, Chrome, Galactic and Team. On custom art the foil runs in a band in from the edges, with a faint sheen across the middle, so it frames the image rather than crossing the subject.
@@ -210,7 +210,7 @@ The Colors panel has eyedropper buttons beside each colour well where the browse
 
 - **Glass stays on the front too.** The glass (`b_glass`, `b_glassRotation`) also slides to the presented face in Top Shot's clips, taking the name with it. It's pinned with the cage, and on those views it keeps the front's panel (the name), so the name never leaves the front and never sits over the cover or number.
 - **Cage stays on the front.** Each face clip moves the glow cage (`b_cageSubTransform` and the `sb_cage*` corners, under `b_root`) round to frame that face. On every face view except Player, `update` blends those bones to where PlayerView leaves them (sampled from the clip's last keyframe), so the cage stays on the front side while the cube turns. It blends in and out over 0.35 s.
-- **Editing shows the face.** `ViewerHandle.show(id)` acts like clicking a view chip unless that view is already up. Front image, brightness, backdrop, name and signature bring up Player; Set Cover brings up Score; the jersey number and its finish bring up Serial; the logo finish brings up Jersey.
+- **Editing shows the face.** `ViewerHandle.show(id)` acts like clicking a view chip unless that view is already up. Front image, brightness, backdrop, name and signature bring up Player; Set Cover brings up Cover (clip ScoreView); the jersey number and its finish bring up Number (NFTView); the logo finish brings up Logo (JerseyView).
 - **Ball-center chassis** (Rare Blockchain, Hardcourt, Galactic and Omega): the ball comes with a gold arrow (`b_logoArrowTransforms` / `Arrows`). `setCenterLogo` hides it along with the ball when a team logo takes the center, and shows it again with the ball.
 
 ## Hosting
@@ -218,3 +218,9 @@ The Colors panel has eyedropper buttons beside each colour well where the browse
 - **Repo:** github.com/notdiamond-bot/deconstruct-builder (public, so Vercel's free plan deploys it), branch `main`. Never commit secrets.
 - **Site:** https://deconstruct-builder.vercel.app, a Vercel project `deconstruct-builder` on the rjdiamond account (Vite preset, no environment variables). `.vercel/` holds the local link and is gitignored.
 - **Deploying:** push to `main`; Vercel's Git integration deploys it. Commits must be authored as `richjdiamond@gmail.com` (set as this repo's local `user.email`): Vercel blocks commits whose email it can't match to the `rjdiamond` GitHub account, which is a collaborator on the repo. Don't deploy by hand with the Vercel CLI.
+
+### Foil availability
+The Builder foil lives in the `NBA_Holo_Foil` front shader only. Chassis whose front is `Moment_PhotoVideoPanel` or `NBA_Player_Holo_Video` (Common Standard, Common Club Collection, Fandom Astra, Rare Standard, Rare Animated, Ultimate Signature) can't show it; `custom.foilable` is false there and the Foil buttons are disabled with a note.
+
+### Still exports
+`fitFrame` in Viewer3D renders the settled pose, measures the subject against the background colour and pans/zooms (up to 8 passes) so it is centred with a 7% margin on its longer side.

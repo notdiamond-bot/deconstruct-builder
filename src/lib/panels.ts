@@ -153,27 +153,72 @@ export function backdrop(kind: Exclude<Backdrop, 'none'>, palette: string[]): HT
   g.fillStyle = '#05050a'
   g.fillRect(0, 0, S, S)
   if (kind === 'galactic') {
-    // Vertical light streaks of every width, brightest through the middle,
-    // in the palette and white; glitter over them.
+    // After Top Shot's Galactic parallel: a field of fine vertical light
+    // streaks and stars, brightest toward the edges and top and dark through
+    // the middle where the player stands, coloured by an iridescent
+    // cyan-blue-violet-magenta sweep (not the team colours).
+    const streaks = canvas(), sg = streaks.getContext('2d')!
+    sg.fillStyle = '#000'
+    sg.fillRect(0, 0, S, S)
+    sg.globalCompositeOperation = 'lighter'
+    // Broken bars of every width with hard ends, plus fine hairlines.
+    for (let i = 0; i < 420; i++) {
+      const x = Math.floor(r() * S), w = r() < 0.55 ? 1 + r() * 3 : 4 + r() ** 2 * 34
+      const edge = Math.min(1, Math.abs(x / S - 0.5) * 2.4)
+      const top = r() * S * 1.1 - S * 0.1, len = S * (0.04 + r() ** 1.5 * 0.7)
+      const a = (0.1 + r() * 0.6) * (0.45 + 0.55 * edge)
+      const gr = sg.createLinearGradient(0, top, 0, top + len)
+      gr.addColorStop(0, `rgba(255,255,255,${a * 0.6})`)
+      gr.addColorStop(0.5, `rgba(255,255,255,${a})`)
+      gr.addColorStop(1, `rgba(255,255,255,${a * 0.5})`)
+      sg.fillStyle = gr
+      sg.fillRect(x, top, w, len)
+    }
+    for (let i = 0; i < 160; i++) {
+      const x = r() * S
+      sg.fillStyle = `rgba(255,255,255,${0.05 + r() * 0.25})`
+      sg.fillRect(x, 0, 1, S)
+    }
+    // Dim the lower middle, behind the player.
+    sg.globalCompositeOperation = 'source-over'
+    const hole = sg.createRadialGradient(S / 2, S * 0.62, S * 0.08, S / 2, S * 0.62, S * 0.55)
+    hole.addColorStop(0, 'rgba(0,0,0,0.5)')
+    hole.addColorStop(1, 'rgba(0,0,0,0)')
+    sg.fillStyle = hole
+    sg.fillRect(0, 0, S, S)
+    // Colour: multiply the white streaks by the iridescent sweep.
+    sg.globalCompositeOperation = 'multiply'
+    const iri = sg.createLinearGradient(0, S, S, 0)
+    iri.addColorStop(0, '#3fe0ff')
+    iri.addColorStop(0.35, '#4a6bff')
+    iri.addColorStop(0.6, '#9b4dff')
+    iri.addColorStop(0.85, '#ff4fd8')
+    iri.addColorStop(1, '#ff8ad8')
+    sg.fillStyle = iri
+    sg.fillRect(0, 0, S, S)
+    g.drawImage(streaks, 0, 0)
+    // A faint coloured haze so the darks aren't flat black.
     g.globalCompositeOperation = 'lighter'
-    for (let i = 0; i < 240; i++) {
-      const x = r() * S, w = 2 + r() ** 3 * 60
-      const centre = 1 - Math.abs(x / S - 0.5) * 1.3
-      const col = r() < 0.3 ? '#ffffff' : cols[Math.floor(r() * cols.length)]
-      const top = r() * S * 0.5, len = S * (0.4 + r() * 0.8)
-      const gr = g.createLinearGradient(0, top, 0, top + len)
-      gr.addColorStop(0, 'rgba(0,0,0,0)')
-      gr.addColorStop(0.5, col)
-      gr.addColorStop(1, 'rgba(0,0,0,0)')
-      g.globalAlpha = (0.12 + r() * 0.5) * Math.max(0.3, centre)
-      g.fillStyle = gr
-      g.fillRect(x, top, w, len)
+    const haze = g.createLinearGradient(0, S, S, 0)
+    haze.addColorStop(0, 'rgba(40,120,255,0.12)')
+    haze.addColorStop(1, 'rgba(200,60,220,0.12)')
+    g.fillStyle = haze
+    g.fillRect(0, 0, S, S)
+    // Stars: mostly tiny, a few with a soft glow.
+    for (let i = 0; i < 700; i++) {
+      const x = r() * S, y = r() * S, s = r() ** 5 * 2.6 + 0.5
+      g.globalAlpha = 0.3 + r() * 0.7
+      g.fillStyle = r() < 0.7 ? '#ffffff' : r() < 0.5 ? '#9fe8ff' : '#ffb3f0'
+      g.fillRect(x, y, s, s)
     }
     g.globalAlpha = 1
-    for (let i = 0; i < 900; i++) {
-      const x = r() * S, y = r() * S, s = r() ** 4 * 3.2 + 0.4
-      g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.75})`
-      g.fillRect(x, y, s, s)
+    for (let i = 0; i < 26; i++) {
+      const x = r() * S, y = r() * S, rad = 3 + r() * 7
+      const st = g.createRadialGradient(x, y, 0, x, y, rad)
+      st.addColorStop(0, 'rgba(255,255,255,0.9)')
+      st.addColorStop(1, 'rgba(160,200,255,0)')
+      g.fillStyle = st
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
     }
   } else if (kind === 'spotlight') {
     const gr = g.createRadialGradient(S / 2, S * 0.42, 10, S / 2, S * 0.5, S * 0.75)
@@ -454,10 +499,12 @@ export async function ledBoard(palette: string[], text: string, style: LedStyle,
     g.imageSmoothingEnabled = true
     if (onMesh) {
       // Over the jersey mesh this is the glow map only: black emits nothing,
-      // so the mesh shows through; the waves are a soft light across it.
+      // so the mesh shows through, lit exactly like the jersey-number panel
+      // beside it. Static adds no light of its own; the animated styles keep
+      // a faint wash so their motion still reads.
       g.fillStyle = '#000'
       g.fillRect(0, 0, S, S)
-      g.globalAlpha = 0.55
+      g.globalAlpha = style === 'static' ? 0 : 0.16
       g.drawImage(leds, 0, 0, S, S)
       g.globalAlpha = 1
     } else {

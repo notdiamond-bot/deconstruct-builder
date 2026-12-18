@@ -27,7 +27,7 @@ interface BuilderData { donors: Donor[]; teams: Team[]; digits: Record<string, s
 const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 // Every setting but the image rides in the URL, so a build is a link.
 const DEFAULTS = {
-  tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Your Name', number: '23',
+  tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Enter Name', number: '23',
   lead: '',
   backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
@@ -317,10 +317,15 @@ export default function Builder() {
                 </div>
               </label>
             )}
+            <label className="inline-range">Glow
+              <input type="range" min="0.2" max="2" step="0.05" value={cfg.glow} onChange={e => set('glow', e.target.value)} />
+              <output>{Math.round(glow * 100)}%</output>
+            </label>
+            <label className="check"><input type="checkbox" checked={cfg.pulse === '1'} onChange={e => set('pulse', e.target.checked ? '1' : '0')} /> Glow Pulse</label>
           </Section>
 
           <Section title="Front Image" step={2}>
-            <label className="file">Front Face <small>A square image works best, transparent for added effects.</small>
+            <label className="file">Front Face <small>A square image works best; images with transparent backgrounds allow for backdrops.</small>
               <input type="file" accept="image/*" onChange={pickFront} />
               {cfg.front && <span className="thumb"><img src={cfg.front} alt="" /><button type="button" onClick={() => onPlayer('front', '')}>Remove</button></span>}
             </label>
@@ -334,7 +339,7 @@ export default function Builder() {
                 {BACKDROPS.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.backdrop === v} onClick={() => onPlayer('backdrop', v)}>{l}</button>)}
               </div>
             </label>
-            <p className="hint">{cutout ? 'Your cut-out sits over the backdrop, in your team colors.' : 'These backdrops require images with transparent backgrounds.'}</p>
+            {cutout && <p className="hint">Your cut-out sits over the backdrop, in your team colors.</p>}
           </Section>
 
           <Section title="Player" step={3}>
@@ -371,7 +376,7 @@ export default function Builder() {
             </label>
           </Section>
 
-          <Section title="Signature" step={4} closed>
+          <Section title="Signature" step={4}>
             <label>Type It<input value={cfg.sig} onChange={e => onPlayer('sig', e.target.value)} maxLength={28} placeholder="Type a signature" disabled={!!sigImage} /></label>
             <label>Style
               <div className="seg fonts">
@@ -381,13 +386,15 @@ export default function Builder() {
                 ))}
               </div>
             </label>
-            <label className="inline-color">Ink
-              <ColorPick value={`#${cfg.sigcol}`} active={cfg.sigcol !== 'ffffff'} label="Signature ink color" onChange={v => onPlayer('sigcol', v)} />
-            </label>
-            <SignaturePad image={sigImage} onOpen={() => show('player')} onChange={c => { setSigImage(c); setSigVersion(v => v + 1); show('player') }} />
+            <div className="sig-row">
+              <span className="sig-ink">Ink
+                <ColorPick value={`#${cfg.sigcol}`} active={cfg.sigcol !== 'ffffff'} label="Signature ink color" onChange={v => onPlayer('sigcol', v)} />
+              </span>
+              <SignaturePad image={sigImage} onOpen={() => show('player')} onChange={c => { setSigImage(c); setSigVersion(v => v + 1); show('player') }} />
+            </div>
           </Section>
 
-          <Section title="Set Cover" step={5} closed>
+          <Section title="Set Cover" step={5}>
             <label>Cover Text<input value={cfg.cover} onChange={e => onCover('cover', e.target.value.toUpperCase())} maxLength={18} disabled={cfg.side === '1'} /></label>
             {cfg.side === '1' && <p className="hint">Hidden while the side logo is on.</p>}
             <label>Animation
@@ -416,10 +423,15 @@ export default function Builder() {
           <div className="builder-scroll">
           <Section title="Colors">
             {team && (
+              <div className="team-tag">
+                {team.logoImage && <img src={team.logoImage} alt="" />}
+                <span>{team.name} colors</span>
+              </div>
+            )}
+            {team && (
               <div className="lead-row">
                 <span title="The lead color drives the LEDs, glows and cover. Areas below follow it until you pick their own.">Lead</span>
                 <div className="swatches" role="radiogroup" aria-label="Lead color">
-                  {team.logoImage && <img src={team.logoImage} alt="" />}
                   {colours.map((c, i) => (
                     <button key={c} type="button" role="radio" aria-checked={!customLead && i === leadIdx} title={`Lead with ${c}`}
                       style={{ background: c }} onClick={() => setCfg(x => ({ ...x, colour: String(i), lead: '' }))} />
@@ -434,17 +446,10 @@ export default function Builder() {
             <ZoneRow label="Logo" value={cfg.logocol} lead={lead} onChange={v => set('logocol', v)} />
           </Section>
 
-          <Section title="Glow" closed>
-            <label className="inline-range">Strength
-              <input type="range" min="0.2" max="2" step="0.05" value={cfg.glow} onChange={e => set('glow', e.target.value)} />
-              <output>{Math.round(glow * 100)}%</output>
-            </label>
-            <label className="check"><input type="checkbox" checked={cfg.pulse === '1'} onChange={e => set('pulse', e.target.checked ? '1' : '0')} /> Pulse</label>
-          </Section>
-
-          <Section title="Foil" closed>
+          <Section title="Foil" help="Pick a foil to add a moving holographic sheen to your front image, strongest at the edges. Strength sets how bold it is; Speed sets how fast it shimmers (0 holds it still). Off removes it.">
+            {scene && !scene.custom.foilable && <p className="hint">This chassis's front has no foil layer, so foils don't show on it. Try another parallel.</p>}
             <div className="seg">
-              {FOILS.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.foil === v} onClick={() => set('foil', v)}>{l}</button>)}
+              {FOILS.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.foil === v} disabled={!!scene && !scene.custom.foilable} onClick={() => set('foil', v)}>{l}</button>)}
             </div>
             {cfg.foil !== 'off' && <>
               <label className="inline-range">Strength
@@ -459,7 +464,7 @@ export default function Builder() {
             <p className="hint">Frames your art: strongest at the edges.</p>
           </Section>
 
-          <Section title="Finish" closed>
+          <Section title="Finish" help="Changes the metal of the 3D team logo and the jersey number. Original keeps the chassis's own material; Team and Custom use a tinted metal you can recolor. A custom SVG logo takes the logo finish too.">
             <label>Team Logo
               <div className="seg">
                 {FINISHES.map(([v, l]) => <button key={v} type="button" aria-pressed={cfg.logofin === v} onClick={() => onLogo('logofin', v)}>{l}</button>)}
@@ -474,7 +479,7 @@ export default function Builder() {
             {cfg.numfin === 'custom' && <div className="zone"><span>Number Metal</span><ColorPick value={`#${cfg.numtint}`} active label="Number finish color" onChange={v => onNumber('numtint', v)} /></div>}
           </Section>
 
-          <Section title="Background" closed>
+          <Section title="Background" help="The color behind the cube in the viewer, snapshots and videos. Pick a swatch or any color. For a see-through still, tick Transparent Background under Export.">
             <div className="swatches" role="radiogroup" aria-label="Background">
               {BACKGROUNDS.map(b => (
                 <button key={b} type="button" role="radio" aria-checked={cfg.bg === b} title={`#${b}`} style={{ background: `#${b}` }} onClick={() => set('bg', b)} />
@@ -527,10 +532,10 @@ function Mark() {
 }
 
 /** A collapsible settings panel. Open unless `closed`. */
-function Section({ title, step, closed = false, children }: { title: string; step?: number; closed?: boolean; children: React.ReactNode }) {
+function Section({ title, step, closed = false, help, children }: { title: string; step?: number; closed?: boolean; help?: string; children: React.ReactNode }) {
   return (
     <details className="section" open={!closed}>
-      <summary>{step && <b className="step">{step}</b>}<span>{title}</span></summary>
+      <summary>{step && <b className="step">{step}</b>}<span>{title}</span>{help && <i className="help" aria-label={help} tabIndex={0}>?<span role="tooltip">{help}</span></i>}</summary>
       <div className="section-body">{children}</div>
     </details>
   )
