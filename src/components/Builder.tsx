@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { onTick } from '../lib/clock'
 import type * as THREE from 'three'
 import { buildSindriScene, fetchSindriAt, type Finish, type InteractiveScene, type Zones } from '../lib/sindri'
@@ -655,7 +656,7 @@ function Mark() {
 function Section({ title, step, closed = false, help, badge, children }: { title: string; step?: number | string; closed?: boolean; help?: string; badge?: string; children: React.ReactNode }) {
   return (
     <details className="section" open={!closed}>
-      <summary>{step && <b className="step">{step}</b>}<span>{title}</span>{badge && <em className="badge">{badge}</em>}{help && <i className="help" aria-label={help} tabIndex={0}>?<span role="tooltip">{help}</span></i>}</summary>
+      <summary>{step && <b className="step">{step}</b>}<span>{title}</span>{badge && <em className="badge">{badge}</em>}{help && <HelpTip text={help} />}</summary>
       <div className="section-body">{children}</div>
     </details>
   )
@@ -810,5 +811,38 @@ function PlacePad({ x, y, onChange, onStart, onReset }: { x: number; y: number; 
       <span className="placepad-name" />
       <i style={{ left: `calc(9px + ${x} * (100% - 18px))`, top: `calc(9px + ${y} * (100% - 18px))` }} />
     </div>
+  )
+}
+
+/**
+ * A "?" with its explanation. The popover is drawn on the page itself (a
+ * portal, fixed position), so a panel's edge or scroll area never clips it,
+ * and it's kept inside the window.
+ */
+function HelpTip({ text }: { text: string }) {
+  const ref = useRef<HTMLElement>(null)
+  const tip = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const open = () => { const r = ref.current?.getBoundingClientRect(); if (r) setAt({ x: r.left + r.width / 2, y: r.bottom + 8 }) }
+  const close = () => setAt(null)
+  // Clamp to the window once its size is known.
+  useEffect(() => {
+    const el = tip.current
+    if (!el || !at) return
+    const w = el.offsetWidth, h = el.offsetHeight, m = 10
+    let left = at.x - w / 2, top = at.y
+    left = Math.max(m, Math.min(window.innerWidth - w - m, left))
+    if (top + h > window.innerHeight - m) top = Math.max(m, at.y - 16 - h - (ref.current?.offsetHeight || 0))
+    el.style.left = `${left}px`
+    el.style.top = `${top}px`
+    el.style.visibility = 'visible'
+  }, [at])
+  return (
+    <i className="help" ref={ref} tabIndex={0} aria-label={text}
+      onMouseEnter={open} onMouseLeave={close} onFocus={open} onBlur={close}
+      onClick={e => { e.preventDefault(); e.stopPropagation(); at ? close() : open() }}>
+      ?
+      {at && createPortal(<div className="help-pop" role="tooltip" ref={tip}>{text}</div>, document.body)}
+    </i>
   )
 }

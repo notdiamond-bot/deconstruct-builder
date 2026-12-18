@@ -250,8 +250,6 @@ a { color: inherit; }
 .builder .team-tag img { width: 26px; height: 26px; object-fit: contain; }
 /* Section help */
 .builder .section > summary .help { margin-left: 6px; margin-right: auto; position: relative; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor; font: 600 10px/1 system-ui, sans-serif; font-style: normal; text-transform: none; letter-spacing: 0; cursor: help; }
-.builder .section > summary .help > span { display: none; position: absolute; left: -10px; top: calc(100% + 8px); width: min(260px, 70vw); padding: 9px 11px; border-radius: 8px; background: var(--ink-2, #1a1d24); border: 1px solid var(--line-2); color: var(--fg-2); font: 400 12px/1.45 system-ui, sans-serif; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
-.builder .section > summary .help:hover > span, .builder .section > summary .help:focus > span { display: block; }
 
 /* Signature position pad: a mini glass panel */
 .builder .sig-place { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; font-size: 12px; color: var(--fg); font-weight: 600; }
@@ -274,3 +272,5 @@ a { color: inherit; }
 .builder .import-parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .builder .import-parts span { padding: 3px 9px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line-2); color: var(--fg-3); }
 .builder .import-parts span[data-on] { border-color: var(--accent); color: var(--accent); background: rgba(120,220,255,.08); }
+
+.help-pop { position: fixed; left: 0; top: 0; visibility: hidden; z-index: 1000; width: min(280px, calc(100vw - 20px)); padding: 9px 11px; border-radius: 8px; background: #161922; border: 1px solid rgba(255,255,255,.14); color: #c9cfdb; font: 400 12px/1.45 system-ui, sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.55); pointer-events: none; text-transform: none; letter-spacing: 0; }
