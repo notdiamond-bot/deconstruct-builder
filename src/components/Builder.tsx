@@ -5,6 +5,7 @@ import { buildSindriScene, fetchSindriAt, type Finish, type InteractiveScene, ty
 import { blankPanel, coverGain, foilRamp, frontTexture, hasCutout, ledBoard, loadImage, playerPanel, SIG_FONTS, type Backdrop, type FoilKind, type LedBoard, type LedStyle, type SigFont } from '../lib/panels'
 import type { MomentScene } from '../lib/types'
 import { readLogoFile, type CustomLogoFile } from '../lib/customLogo'
+import { ImportError, resolveLink, type ImportedMoment } from '../lib/topshotImport'
 import { Viewer3D, type Loaded, type ViewerHandle } from './Viewer3D'
 
 // Build your own 3D moment. A real Top Shot model is the chassis: tier and
@@ -29,13 +30,15 @@ const TIERS = ['Common', 'Fandom', 'Rare', 'Legendary', 'Ultimate']
 const DEFAULTS = {
   tier: 'Rare', sub: '20', design: '', team: 'Minnesota Timberwolves', colour: '0', center: 'logo', side: '0', name: 'Enter Name', number: '23',
   lead: '',
-  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff', sigx: '0.56', sigy: '0.74',
+  backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff', sigx: '0.56', sigy: '0.74', sigsize: '1',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
   edges: '', numcol: '', court: '', logocol: '',
   glow: '1', pulse: '0',
   foil: 'off', foilamt: '0.6', foilspeed: '1',
   logow: '1', logod: '1', logofin: 'original', numfin: 'original', logotint: 'ffc35a', numtint: 'ffc35a',
   bg: '05060a',
+  // An imported Top Shot moment (its link), rebuilt as the chassis.
+  moment: '',
 }
 type Key = keyof typeof DEFAULTS
 type Cfg = Record<Key, string> & { front: string }
@@ -62,6 +65,18 @@ function fromQuery(q: string): Cfg {
 }
 const hex = (v: string) => (v ? `#${v.replace('#', '')}` : null)
 
+// An imported moment shows as minted. Each part stays original until a
+// setting that drives it is edited; then the Builder takes that part over.
+type Part = 'front' | 'name' | 'cover' | 'number' | 'team'
+const PARTS: Part[] = ['front', 'name', 'cover', 'number', 'team']
+const PART_OF: Partial<Record<Key | 'front', Part>> = {
+  front: 'front', backdrop: 'front', bright: 'front',
+  name: 'name', sig: 'name', sigfont: 'name', sigcol: 'name', sigx: 'name', sigy: 'name', sigsize: 'name',
+  cover: 'cover', led: 'cover', coverlit: 'cover', side: 'cover',
+  number: 'number',
+  team: 'team', colour: 'team', lead: 'team', edges: 'team', numcol: 'team', court: 'team', logocol: 'team', center: 'team',
+}
+
 let dataP: Promise<BuilderData> | null = null
 
 export default function Builder() {
@@ -72,6 +87,12 @@ export default function Builder() {
   const [transparent, setTransparent] = useState(false)
   const [copied, setCopied] = useState(false)
   const viewer = useRef<ViewerHandle>(null)
+  const [imported, setImported] = useState<ImportedMoment | null>(null)
+  const [importText, setImportText] = useState('')
+  const [importStatus, setImportStatus] = useState('')
+  const keepRef = useRef<Set<Part>>(new Set())
+  const [kept, setKept] = useState<Part[]>([])
+  const kept_ = (p: Part) => keepRef.current.has(p)
   const set = (k: Key | 'front', v: string) => setCfg(c => ({ ...c, [k]: v }))
   // Editing a face brings it into view: front image, name and signature on
   // the Player face, the cover on Score, the number on Serial, the logo on Jersey.
@@ -91,10 +112,61 @@ export default function Builder() {
     if (location.pathname + location.search !== next) history.replaceState(null, '', next)
   }, [cfg])
 
+  // Editing a setting releases the imported part it drives (runs before the
+  // effects below, so they see it released in the same pass).
+  const prevCfg = useRef(cfg)
+  const skipRelease = useRef(false)
+  useEffect(() => {
+    const prev = prevCfg.current
+    prevCfg.current = cfg
+    if (skipRelease.current) { skipRelease.current = false; return }
+    if (!keepRef.current.size) return
+    let changed = false
+    for (const k of Object.keys(PART_OF) as (Key | 'front')[]) {
+      const part = PART_OF[k]!
+      if (cfg[k] !== prev[k] && keepRef.current.delete(part)) changed = true
+    }
+    if (changed) setKept([...keepRef.current])
+  }, [cfg])
+  const releaseName = () => { if (keepRef.current.delete('name')) setKept([...keepRef.current]) }
+
+  // Import: resolve the link (also on load, from the share link), then show
+  // that moment's own recipe as minted.
+  const applyImport = useCallback((m: ImportedMoment, link: string) => {
+    keepRef.current = new Set(PARTS)
+    setKept([...PARTS])
+    skipRelease.current = true
+    setImported(m)
+    setCfg(c => ({ ...c, moment: link, tier: m.tier, name: m.player, team: m.team }))
+  }, [])
+  const runImport = async (link: string) => {
+    setImportStatus('Looking up this moment…')
+    try {
+      const m = await resolveLink(link, setImportStatus)
+      applyImport(m, link.trim())
+      setImportStatus('')
+      setImportText('')
+    } catch (e) {
+      setImportStatus(e instanceof ImportError ? e.message : 'Could not reach Top Shot. Check the link and try again.')
+    }
+  }
+  const leaveImport = () => {
+    keepRef.current = new Set()
+    setKept([])
+    setImported(null)
+    setCfg(c => ({ ...c, moment: '' }))
+  }
+  useEffect(() => {
+    if (cfg.moment && !imported) runImport(cfg.moment)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const parallels = useMemo(() => (data?.donors || []).filter(d => d.tier === cfg.tier), [data, cfg.tier])
   const sameSub = (sub: string) => parallels.filter(d => String(d.subedition) === sub)
   const builds = sameSub(cfg.sub).length ? sameSub(cfg.sub) : sameSub('0').length ? sameSub('0') : parallels.slice(0, 1)
-  const donor = builds.find(d => d.design === cfg.design) || builds[0]
+  const chosen = builds.find(d => d.design === cfg.design) || builds[0]
+  const importDonor = useMemo(() => imported && chosen ? { ...chosen, sindri: imported.sindri, subedition: Number(imported.sub || 0), parallel: imported.parallel, tier: imported.tier, design: '' } : null, [imported, chosen])
+  const donor = importDonor || chosen
   // One entry per parallel in the list; designs are picked separately.
   const parallelList = parallels.filter((d, i) => parallels.findIndex(e => e.subedition === d.subedition) === i)
   const team = data?.teams.find(t => t.name === cfg.team) || data?.teams[0]
@@ -134,26 +206,29 @@ export default function Builder() {
     const L = latest.current, c = L.cfg
     for (const t of preTex.current) t.dispose()
     const s = m.custom
+    const keep = (p: Part) => keepRef.current.has(p)
     s.clearVideo()
-    s.setIdleGlassFace('Player')
+    if (!keep('name')) s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
-      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage, color: `#${c.sigcol}`, x: Number(c.sigx), y: Number(c.sigy) }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
+      playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage, color: `#${c.sigcol}`, x: Number(c.sigx), y: Number(c.sigy), size: Number(c.sigsize) || 1 }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
     ])
     const ramp = foilRamp(L.foil.kind, L.palette)
     preTex.current = [name, blank, front, board, ...(ramp ? [ramp] : [])]
-    s.setGlassFace('Player', name)
-    for (const f of CLEAR_FACES) s.setGlassFace(f, blank)
-    s.setFacePanel(blank)
-    s.setFront(front)
-    s.setCover(board.texture, coverGain(Number(c.coverlit) || 1))
+    if (!keep('name')) {
+      s.setGlassFace('Player', name)
+      for (const f of CLEAR_FACES) s.setGlassFace(f, blank)
+      s.setFacePanel(blank)
+    }
+    if (!keep('front')) s.setFront(front)
+    if (!keep('cover')) s.setCover(board.texture, coverGain(Number(c.coverlit) || 1))
     s.setFoil({ ramp, amount: L.foil.kind === 'off' ? 0 : L.foil.amount, speed: L.foil.speed })
     s.setGlow(L.glow, c.pulse === '1')
     s.setFinish('logo', c.logofin as Finish, finishTint(c.logofin, c.logotint, L.lead))
     s.setFinish('number', c.numfin as Finish, finishTint(c.numfin, c.numtint, L.lead))
     await Promise.all([
-      L.team && s.setTeam(L.team, L.palette, L.zones),
-      L.data && s.setNumber(c.number, L.data.digits),
-      L.team && s.ballCenter && s.setCenterLogo(c.center !== 'ball', L.team),
+      L.team && !keep('team') && s.setTeam(L.team, L.palette, L.zones),
+      L.data && !keep('number') && s.setNumber(c.number, L.data.digits),
+      L.team && !keep('team') && s.ballCenter && s.setCenterLogo(c.center !== 'ball', L.team),
       L.team && c.side === '1' && s.setSideLogo(true, L.team),
     ].map(p => (p ? p.catch(() => {}) : null)))
     return { scene: m, kind: 'sindri' }
@@ -162,19 +237,19 @@ export default function Builder() {
 
   // ── Keep the live scene in step ──────────────────────────────────────────
   useEffect(() => {
-    if (!scene || !team) return
+    if (!scene || !team || kept_('team')) return
     setBusy('Fitting the team logo…')
     scene.custom.setTeam(team, palette, zones).catch(() => {}).finally(() => setBusy(''))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, team, paletteKey, zonesKey])
 
   useEffect(() => {
-    if (!scene || !data) return
+    if (!scene || !data || kept_('number')) return
     scene.custom.setNumber(cfg.number, data.digits).catch(() => {})
   }, [scene, data, cfg.number])
 
   useEffect(() => {
-    if (!scene || !team || !scene.custom.ballCenter) return
+    if (!scene || !team || !scene.custom.ballCenter || kept_('team')) return
     scene.custom.setCenterLogo(cfg.center !== 'ball', team).catch(() => {})
   }, [scene, team, cfg.center])
 
@@ -221,6 +296,7 @@ export default function Builder() {
     let live = true, off = () => {}
     const timer = setTimeout(() => {
       const lit = Number(cfg.coverlit) || 1
+      if (kept_('cover')) return
       ledBoard(palette, cfg.side === '1' ? '' : cfg.cover, cfg.led as LedStyle, lit, scene.custom.coverOnMesh, finishMetal(cfg.numfin, cfg.numtint, lead)).then(b => {
         if (!live) { b.dispose(); return }
         scene.custom.setCover(b.texture, coverGain(lit))
@@ -235,13 +311,13 @@ export default function Builder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, paletteKey, cfg.cover, cfg.side, cfg.led, cfg.coverlit, cfg.numfin, cfg.numtint])
 
-  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage, color: `#${cfg.sigcol}`, x: Number(cfg.sigx), y: Number(cfg.sigy) }), (s, t) => s.custom.setGlassFace('Player', t), [cfg.name, cfg.sig, cfg.sigfont, cfg.sigcol, cfg.sigx, cfg.sigy, sigVersion])
-  useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [])
+  useTexture(scene, () => playerPanel(cfg.name, { text: cfg.sig, font: cfg.sigfont as SigFont, image: sigImage, color: `#${cfg.sigcol}`, x: Number(cfg.sigx), y: Number(cfg.sigy), size: Number(cfg.sigsize) || 1 }), (s, t) => { if (!kept_('name')) { s.custom.setIdleGlassFace('Player'); s.custom.setGlassFace('Player', t) } }, [cfg.name, cfg.sig, cfg.sigfont, cfg.sigcol, cfg.sigx, cfg.sigy, cfg.sigsize, sigVersion])
+  useTexture(scene, () => Promise.resolve(blankPanel()), (s, t) => { if (kept_('name')) return; for (const f of CLEAR_FACES) s.custom.setGlassFace(f, t); s.custom.setFacePanel(t) }, [kept.includes('name')])
   const [cutout, setCutout] = useState(false)
   useTexture(scene, () => loadImage(cfg.front || FRONT).then(im => {
     setCutout(hasCutout(im))
     return frontTexture(im, cfg.backdrop as Backdrop, palette, Number(cfg.bright) || 1)
-  }), (s, t) => s.custom.setFront(t), [cfg.front, cfg.backdrop, paletteKey, cfg.bright])
+  }), (s, t) => { if (!kept_('front')) s.custom.setFront(t) }, [cfg.front, cfg.backdrop, paletteKey, cfg.bright])
 
   const pickFront = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
@@ -297,7 +373,29 @@ export default function Builder() {
         {/* ── Left: what the moment is ── */}
         <aside className="builder-panel left" aria-label="Moment settings">
           <div className="builder-scroll">
+          <Section title="Import Moment" help="Paste a link to a Top Shot moment (nbatopshot.com/moment/…) or edition (…/search?edition=…). Its own 3D recipe loads as the chassis and shows as minted: front art, name, set cover, number and team. Edit any setting to customize that part. Works for Series 7 (2024–25) onward, the moments Top Shot made 3D models for.">
+            {imported ? <>
+              <div className="import-card">
+                <b>{imported.player}</b>
+                <span>{imported.tier} · {imported.parallel} · Edition {imported.editionId}{imported.momentId ? ` · Moment ${imported.momentId}` : ''}</span>
+              </div>
+              <div className="import-parts" aria-label="Original parts">
+                {PARTS.map(p => <span key={p} data-on={kept.includes(p) || undefined}>{{ front: 'Front art', name: 'Name', cover: 'Set cover', number: 'Number', team: 'Team' }[p]}</span>)}
+              </div>
+              <p className="hint">{kept.length ? 'Lit parts are the original. Edit a setting to replace that part with your own.' : 'Every part is now customized.'}</p>
+              <button type="button" className="btn" onClick={leaveImport}>Back to Builder Chassis</button>
+            </> : <>
+              <form className="import-row" onSubmit={e => { e.preventDefault(); if (importText.trim()) runImport(importText) }}>
+                <input value={importText} onChange={e => setImportText(e.target.value)} placeholder="nbatopshot.com/moment/… or ?edition=…" aria-label="Top Shot moment or edition link" />
+                <button type="submit" className="btn primary" disabled={!importText.trim() || importStatus.startsWith('Look') || importStatus.startsWith('Find')}>Import</button>
+              </form>
+              {importStatus && <p className="hint status">{importStatus}</p>}
+            </>}
+          </Section>
+
           <Section title="Chassis" step={1} help="The real Top Shot moment your build is made from. Tier and Parallel pick the cube, frame and finishes; some tiers offer a Design. Glow sets how bright the edge lights are; Glow Pulse makes them breathe.">
+            {imported && <p className="hint">Using the imported moment's chassis. Go back to the Builder chassis (above) to pick a tier and parallel.</p>}
+            <fieldset className="plain" disabled={!!imported}>
             <label>Tier
               <div className="seg tiers">
                 {TIERS.filter(t => data?.donors.some(d => d.tier === t)).map(t => (
@@ -317,6 +415,7 @@ export default function Builder() {
                 </div>
               </label>
             )}
+            </fieldset>
             <label className="inline-range">Glow
               <input type="range" min="0.2" max="2" step="0.05" value={cfg.glow} onChange={e => set('glow', e.target.value)} />
               <output>{Math.round(glow * 100)}%</output>
@@ -342,7 +441,7 @@ export default function Builder() {
             {cutout && <p className="hint">Your cut-out sits over the backdrop, in your team colors.</p>}
           </Section>
 
-          <Section title="Player" step={3} help="Name prints on the glass; Jersey Number builds the 3D digits. Team sets the logo and the colors. Upload a Custom Logo (SVG for raised 3D, PNG for flat) to replace the team logo, and turn on Side Logo to put it on the cover face.">
+          <Section title="Player" step="3A" help="Name prints on the glass; Jersey Number builds the 3D digits. Team sets the logo and the colors. Turn on Side Logo to put the logo on the cover face. To use your own logo, see 3B.">
             <div className="pair">
               <label>Name<input value={cfg.name} onChange={e => onPlayer('name', e.target.value)} maxLength={22} /></label>
               <label>Jersey Number<input value={cfg.number} onChange={e => onNumber('number', e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" /></label>
@@ -363,7 +462,16 @@ export default function Builder() {
                 </div>
               </label>
             )}
-            <label className="file">Custom Logo <small>An SVG is raised in 3D and takes the logo finish; a PNG prints flat. Replaces the team logo.</small>
+            <label>Side Logo
+              <div className="seg">
+                <button type="button" aria-pressed={cfg.side !== '1'} onClick={() => onCover('side', '0')}>Off</button>
+                <button type="button" aria-pressed={cfg.side === '1'} onClick={() => onCover('side', '1')}>On</button>
+              </div>
+            </label>
+          </Section>
+
+          <Section title="Custom Logo" step="3B" badge="Experimental" help="Replace the team logo with your own, wherever it shows (center, side logo, numberless designs). An SVG is raised in 3D: multi-colour art becomes a layered relief, and Line Weight and Depth tune it. A PNG prints flat. Stays on your device; not in the share link.">
+            <label className="file">Logo File <small>An SVG is raised in 3D and takes the logo finish; a PNG prints flat. Replaces the team logo.</small>
               <input type="file" accept=".svg,image/svg+xml,image/png" onChange={pickLogo} />
               {logo && <span className="thumb"><img src={logo.url} alt="" /><button type="button" onClick={() => { URL.revokeObjectURL(logo.url); setLogo(null) }}>Remove</button></span>}
               {logoError && <small className="error">{logoError}</small>}
@@ -378,12 +486,6 @@ export default function Builder() {
                 <output>{Math.round(Number(cfg.logod) * 100)}%</output>
               </label>
             </>}
-            <label>Side Logo
-              <div className="seg">
-                <button type="button" aria-pressed={cfg.side !== '1'} onClick={() => onCover('side', '0')}>Off</button>
-                <button type="button" aria-pressed={cfg.side === '1'} onClick={() => onCover('side', '1')}>On</button>
-              </div>
-            </label>
           </Section>
 
           <Section title="Signature" step={4} help="An autograph printed on the glass above the name. Type it and pick a style, or draw your own. Ink sets its color.">
@@ -396,6 +498,10 @@ export default function Builder() {
                 ))}
               </div>
             </label>
+            <label className="inline-range">Size
+              <input type="range" min="0.4" max="2" step="0.05" value={cfg.sigsize} onChange={e => onPlayer('sigsize', e.target.value)} onDoubleClick={() => onPlayer('sigsize', '1')} />
+              <output>{Math.round(Number(cfg.sigsize) * 100)}%</output>
+            </label>
             <div className="sig-place">
               <span>Position <small>Drag to place it on the glass. It always stays fully on the panel.</small></span>
               <PlacePad x={Number(cfg.sigx)} y={Number(cfg.sigy)} onChange={(x, y) => setCfg(c => ({ ...c, sigx: x.toFixed(3), sigy: y.toFixed(3) }))} onStart={() => show('player')} onReset={() => setCfg(c => ({ ...c, sigx: DEFAULTS.sigx, sigy: DEFAULTS.sigy }))} />
@@ -404,7 +510,7 @@ export default function Builder() {
               <span className="sig-ink">Ink
                 <ColorPick value={`#${cfg.sigcol}`} active={cfg.sigcol !== 'ffffff'} label="Signature ink color" onChange={v => onPlayer('sigcol', v)} />
               </span>
-              <SignaturePad image={sigImage} onOpen={() => show('player')} onChange={c => { setSigImage(c); setSigVersion(v => v + 1); show('player') }} />
+              <SignaturePad image={sigImage} onOpen={() => show('player')} onChange={c => { releaseName(); setSigImage(c); setSigVersion(v => v + 1); show('player') }} />
             </div>
           </Section>
 
@@ -546,10 +652,10 @@ function Mark() {
 }
 
 /** A collapsible settings panel. Open unless `closed`. */
-function Section({ title, step, closed = false, help, children }: { title: string; step?: number; closed?: boolean; help?: string; children: React.ReactNode }) {
+function Section({ title, step, closed = false, help, badge, children }: { title: string; step?: number | string; closed?: boolean; help?: string; badge?: string; children: React.ReactNode }) {
   return (
     <details className="section" open={!closed}>
-      <summary>{step && <b className="step">{step}</b>}<span>{title}</span>{help && <i className="help" aria-label={help} tabIndex={0}>?<span role="tooltip">{help}</span></i>}</summary>
+      <summary>{step && <b className="step">{step}</b>}<span>{title}</span>{badge && <em className="badge">{badge}</em>}{help && <i className="help" aria-label={help} tabIndex={0}>?<span role="tooltip">{help}</span></i>}</summary>
       <div className="section-body">{children}</div>
     </details>
   )

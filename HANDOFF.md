@@ -224,3 +224,8 @@ The Builder foil lives in the `NBA_Holo_Foil` front shader only. Chassis whose f
 
 ### Still exports
 `fitFrame` in Viewer3D renders the settled pose, measures the subject against the background colour and pans/zooms (up to 8 passes) so it is centred with a 7% margin on its longer side.
+
+### Import a Top Shot moment
+`src/lib/topshotImport.ts` turns a pasted link into that moment's Sindri recipe. Edition links (`?edition=`) are looked up in `public/data/import.json` (built by `scripts/build_import_index.py` from `scripts/data/editions.json` plus the archive's `db.json` for on-chain set/play ids). Moment (serial) links find the mint on Flow: binary-search the block where `TopShot.totalSupply` passed the id, read `MomentMinted` (setID, playID, subeditionID), map to the edition. Current spork only, which covers every 3D-era (Series 7+) moment; older ones say they predate 3D models.
+
+The imported recipe becomes the donor and shows as minted. `keepRef` holds the parts left original (front, name, cover, number, team); `load` and the live effects skip kept parts, and editing a setting that drives a part (`PART_OF`) releases it. The link rides in the URL as `moment`, so a shared link re-imports.

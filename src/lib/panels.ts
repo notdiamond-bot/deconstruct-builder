@@ -60,6 +60,8 @@ export interface Signature {
   /** Where its centre sits on the glass, 0–1 across and down. Always kept wholly on the glass. */
   x?: number
   y?: number
+  /** Size, × the default. */
+  size?: number
 }
 
 // The signature is printed on the glass with the name, the way an autograph
@@ -92,8 +94,10 @@ export async function playerPanel(name: string, sig: Signature = {}) {
     // Drawn centred first; moved into place once its real extent is known.
     g.translate(S / 2, S / 2)
     g.rotate(-0.1)
+    const sz = Math.min(2.2, Math.max(0.3, sig.size ?? 1))
+    g.scale(sz, sz)
     if (sig.image) {
-      const sw = S * 0.66, sh = sw * (sig.image.height / sig.image.width)
+      const sw = Math.min(S * 0.66, (S * 0.9) / sz), sh = sw * (sig.image.height / sig.image.width)
       g.drawImage(sig.image, -sw / 2, -sh / 2, sw, sh)
     } else if (sigText) {
       const [, , family, scale] = SIG_FONTS.find(f => f[0] === sig.font) || SIG_FONTS[0]
@@ -102,7 +106,7 @@ export async function playerPanel(name: string, sig: Signature = {}) {
       g.fillStyle = '#ffffff'
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      fitText(g, sigText, px => `${px}px "${family}", "Brush Script MT", cursive`, S * 0.74, Math.round(210 * scale))
+      fitText(g, sigText, px => `${px}px "${family}", "Brush Script MT", cursive`, (S * 0.9) / sz, Math.round(210 * scale))
       g.fillText(sigText, 0, 0)
     }
     g.restore()
