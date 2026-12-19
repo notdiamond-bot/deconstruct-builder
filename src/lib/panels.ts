@@ -164,7 +164,7 @@ export function imageTexture(src: string): Promise<THREE.Texture> {
 // these backdrops, drawn here in the team palette. A photo with its own
 // background is used as it is.
 
-export type Backdrop = 'none' | 'galactic' | 'omega' | 'voltage' | 'cosmic' | 'confetti' | 'crystal' | 'arena' | 'hardwood' | 'comic' | 'fire' | 'mesh' | 'ball' | 'spotlight' | 'wash'
+export type Backdrop = 'none' | 'galactic' | 'omega' | 'voltage' | 'cosmic' | 'confetti' | 'crystal' | 'arena' | 'hardwood' | 'comic' | 'fire' | 'mesh' | 'ball' | 'spotlight' | 'wash' | 'sunburst' | 'sunburst-team'
 
 function rand(seed: number) {
   let t = seed >>> 0
@@ -508,6 +508,44 @@ export function backdrop(kind: Exclude<Backdrop, 'none'>, palette: string[]): HT
       i ? g.lineTo(x, y) : g.moveTo(x, y)
     }
     g.closePath(); g.stroke(); g.fill()
+  } else if (kind === 'sunburst' || kind === 'sunburst-team') {
+    // Sunburst, after the Origins art style: colour rays alternating with
+    // flat cream rays from a point just below centre, a regular grid of
+    // darker halftone dots in the colour rays, and a few yellow flecks.
+    // Original uses the classic red and blue; Team uses the palette.
+    const shade = (hex: string, k: number) => {
+      const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16)
+      const ch = (v: number) => Math.round(v * k).toString(16).padStart(2, '0')
+      return `#${ch(n >> 16)}${ch((n >> 8) & 255)}${ch(n & 255)}`
+    }
+    const rays = kind === 'sunburst'
+      ? [['#ee1018', '#a80008'], ['#0a1e9a', '#021052']]
+      : [cols[0], cols[1] || shade(cols[0], 0.55)].map(c => [c, shade(c, 0.62)])
+    g.fillStyle = '#f3e6be'
+    g.fillRect(0, 0, S, S)
+    const cx = S / 2, cy = S * 0.6, n = 22, step = (Math.PI * 2) / n
+    for (let i = 0; i < n; i += 2) {
+      const [base, dot] = rays[(i / 2) % 2]
+      const a = -Math.PI / 2 - step / 2 + i * step
+      g.save()
+      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, S * 2, a, a + step); g.closePath()
+      g.fillStyle = base; g.fill(); g.clip()
+      g.fillStyle = dot
+      const pitch = 26
+      for (let y = 0, row = 0; y < S + pitch; y += pitch, row++) for (let x = 0; x < S + pitch; x += pitch) {
+        g.beginPath(); g.arc(x + (row % 2) * pitch / 2, y, 8, 0, Math.PI * 2); g.fill()
+      }
+      g.restore()
+    }
+    g.fillStyle = '#f2b51c'
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + 0.3, r0 = S * (0.12 + (i % 3) * 0.05), r1 = r0 + S * (0.06 + (i % 4) * 0.02), w = 0.035
+      g.beginPath()
+      g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1)
+      g.lineTo(cx + Math.cos(a - w) * r0, cy + Math.sin(a - w) * r0)
+      g.lineTo(cx + Math.cos(a + w) * r0, cy + Math.sin(a + w) * r0)
+      g.fill()
+    }
   } else if (kind === 'fire') {
     // On fire: flames licking up from the bottom, orange to the team colour
     // at the tips, embers rising.

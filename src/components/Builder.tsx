@@ -54,7 +54,7 @@ const CLEAR_FACES = ['Jersey', 'None', 'Score', 'Category', 'Legal']
 const LED_STYLES: [LedStyle, string][] = [['static', 'Static'], ['flow', 'Flow'], ['pulse', 'Pulse'], ['sparkle', 'Sparkle'], ['ticker', 'Ticker']]
 const FOILS: [FoilKind, string][] = [['off', 'Off'], ['rainbow', 'Rainbow'], ['gold', 'Gold'], ['chrome', 'Chrome'], ['galactic', 'Galactic'], ['team', 'Team']]
 const FINISHES: [Finish, string][] = [['original', 'Original'], ['gold', 'Gold'], ['chrome', 'Chrome'], ['team', 'Team'], ['custom', 'Custom']]
-const BACKDROPS: [Backdrop, string][] = [['none', 'None'], ['galactic', 'Galactic'], ['omega', 'Omega'], ['voltage', 'Voltage'], ['cosmic', 'Cosmic'], ['confetti', 'Confetti'], ['crystal', 'Crystal'], ['arena', 'Arena Lights'], ['hardwood', 'Hardwood'], ['comic', 'Comic Burst'], ['fire', 'On Fire'], ['mesh', 'Jersey Mesh'], ['ball', 'Ball Seams'], ['spotlight', 'Spotlight'], ['wash', 'Team Wash']]
+const BACKDROPS: [Backdrop, string][] = [['none', 'None'], ['galactic', 'Galactic'], ['omega', 'Omega'], ['voltage', 'Voltage'], ['cosmic', 'Cosmic'], ['confetti', 'Confetti'], ['crystal', 'Crystal'], ['arena', 'Arena Lights'], ['hardwood', 'Hardwood'], ['comic', 'Comic Burst'], ['sunburst', 'Sunburst'], ['fire', 'On Fire'], ['mesh', 'Jersey Mesh'], ['ball', 'Ball Seams'], ['spotlight', 'Spotlight'], ['wash', 'Team Wash']]
 const STILLS = [['idle', 'Front'], ['player', 'Player'], ['score', 'Cover'], ['jersey', 'Logo'], ['nft', 'Number']] as const
 const BACKGROUNDS = ['05060a', '000000', '10141f', '1b1030', '0d2018', 'f2f2f0']
 
@@ -442,10 +442,19 @@ export default function Builder() {
             </label>
 
             <label>Backdrop
-              <select value={cfg.backdrop} onChange={e => onPlayer('backdrop', e.target.value)}>
+              <select value={cfg.backdrop === 'sunburst-team' ? 'sunburst' : cfg.backdrop} onChange={e => onPlayer('backdrop', e.target.value)}>
                 {BACKDROPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
+            {cfg.backdrop.startsWith('sunburst') && (
+              <div className="zone">
+                <span>Sunburst colors</span>
+                <div className="mini-seg">
+                  <button type="button" aria-pressed={cfg.backdrop === 'sunburst'} onClick={() => onPlayer('backdrop', 'sunburst')}>Original</button>
+                  <button type="button" aria-pressed={cfg.backdrop === 'sunburst-team'} onClick={() => onPlayer('backdrop', 'sunburst-team')}>Team</button>
+                </div>
+              </div>
+            )}
             {cutout && <p className="hint">Your cut-out sits over the backdrop, in your team colors.</p>}
           </Section>
 
