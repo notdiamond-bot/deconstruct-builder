@@ -33,7 +33,7 @@ const DEFAULTS = {
   lead: '',
   backdrop: 'none', bright: '1', sig: '', sigfont: 'dafoe', sigcol: 'ffffff', sigx: '0.56', sigy: '0.74', sigsize: '1',
   cover: 'DECONSTRUCT', led: 'static', coverlit: '1',
-  edges: '', numcol: '', court: '', logocol: '',
+  edges: '', numcol: '', court: '', logocol: '', parcol: '',
   glow: '1', pulse: '0',
   foil: 'off', foilamt: '0.6', foilspeed: '1',
   logow: '1', logod: '1', logofin: 'original', numfin: 'original', logotint: 'ffc35a', numtint: 'ffc35a',
@@ -226,6 +226,7 @@ export default function Builder() {
     if (!keep('cover')) s.setCover(board.texture, coverGain(Number(c.coverlit) || 1))
     s.setFoil({ ramp, amount: L.foil.kind === 'off' ? 0 : L.foil.amount, speed: L.foil.speed })
     s.setGlow(L.glow, c.pulse === '1')
+    s.setParallelColor(c.parcol === 'team' ? L.palette : hex(c.parcol) ? [hex(c.parcol)!] : null)
     s.setFinish('logo', c.logofin as Finish, finishTint(c.logofin, c.logotint, L.lead))
     s.setFinish('number', c.numfin as Finish, finishTint(c.numfin, c.numtint, L.lead))
     await Promise.all([
@@ -275,6 +276,10 @@ export default function Builder() {
   }
 
   useEffect(() => { scene?.custom.setGlow(glow, cfg.pulse === '1') }, [scene, glow, cfg.pulse])
+  useEffect(() => {
+    scene?.custom.setParallelColor(cfg.parcol === 'team' ? palette : hex(cfg.parcol) ? [hex(cfg.parcol)!] : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, cfg.parcol, paletteKey])
 
   useEffect(() => {
     if (!scene) return
@@ -567,6 +572,16 @@ export default function Builder() {
             <ZoneRow label="Number" value={cfg.numcol} lead={lead} onChange={v => set('numcol', v)} />
             <ZoneRow label="Court" value={cfg.court} lead={lead} onChange={v => set('court', v)} />
             <ZoneRow label="Logo" value={cfg.logocol} lead={lead} onChange={v => set('logocol', v)} />
+            {scene?.custom.hasFrame && (
+              <div className="zone parallel-zone">
+                <span title="The parallel frame's glow, flowing energy and metal.">Parallel</span>
+                <ColorPick value={hex(cfg.parcol) || lead} active={!!hex(cfg.parcol)} label="Parallel frame color" onChange={v => set('parcol', v)} />
+                <div className="mini-seg">
+                  <button type="button" aria-pressed={cfg.parcol === 'team'} onClick={() => set('parcol', 'team')}>Team</button>
+                  <button type="button" aria-pressed={!cfg.parcol} onClick={() => set('parcol', '')}>Original</button>
+                </div>
+              </div>
+            )}
           </Section>
 
           <Section title="Foil" help="Pick a foil to add a moving holographic sheen to your front image, strongest at the edges. Strength sets how bold it is; Speed sets how fast it shimmers (0 holds it still). Off removes it.">

@@ -96,6 +96,10 @@ export interface Customizer {
   setSideLogo(on: boolean, team: { glb: string }): Promise<void>
   /** An uploaded logo (SVG raised in 3D, PNG flat) in place of the team's, everywhere it shows; null for the team's own. */
   setCustomLogo(f: CustomLogoFile | null, opts?: { weight?: number; depth?: number }): Promise<void>
+  /** Recolour the parallel's frame (its glows, energy streaks and metal) from these colours; null restores its own. */
+  setParallelColor(cols: string[] | null): void
+  /** Whether this chassis has a parallel frame to recolour. */
+  hasFrame: boolean
   /** Whether the front takes the Builder foil (its shader has a foil layer). */
   foilable: boolean
   /** Whether this chassis has both jersey-number slots. */
@@ -878,6 +882,17 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
   const numberLogos: THREE.Object3D[] = []
   root.traverse(o => { if (/^Team_Logo_Side\d*_MODEL$/.test(o.name) && o.parent?.name === 'b_numberPanel') numberLogos.push(o) })
 
+  // The parallel's frame (Blockchain, Hardcourt, Hexwave, Jukebox, Galactic,
+  // Omega): its materials are named NBA_FRAME_<parallel>_…
+  const frameMats = () => {
+    const out: THREE.Material[] = []
+    root.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (/^NBA_FRAME_/i.test(m.name) && !out.includes(m)) out.push(m)
+    })
+    return out
+  }
+
   // ── Glow, finishes ──────────────────────────────────────────────────────
   let teamPaints: ((k: number) => void)[] = []
   let sideSilver: THREE.MeshStandardMaterial | undefined
@@ -1258,6 +1273,65 @@ export async function buildSindriScene(doc: SindriDoc, renderer: THREE.WebGLRend
       for (const h of holo) { const u = (h.material as THREE.ShaderMaterial).uniforms; if (u.hasVideo) u.hasVideo.value = 0; if (u.videoTex) u.videoTex.value = null }
     },
     ballCenter: !byName('Team_Logo_Center_MODEL') && !!byName('Ball'),
+    hasFrame: frameMats().length > 0,
+    setParallelColor(cols) {
+      const mats = frameMats()
+      // Glows want colour: near-white or washed-out team colours (an ice
+      // blue, a silver) would bleach them, so they're left out (the lead
+      // always stays).
+      if (cols && cols.length > 1) {
+        const vivid = cols.filter((c, i) => { if (!i) return true; const hsl = { h: 0, s: 0, l: 0 }; new THREE.Color(c).getHSL(hsl); return hsl.s > 0.3 && hsl.l < 0.85 && hsl.l > 0.12 })
+        cols = vivid.length ? vivid : cols.slice(0, 1)
+      }
+      const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+      const peak = (c: THREE.Color) => Math.max(c.r, c.g, c.b, 1e-4)
+      let gradTex: THREE.Texture | null = null
+      if (cols?.length) {
+        // A smooth strip through the colours and back, for gradient glows.
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 4
+        const g = cv.getContext('2d')!, gr = g.createLinearGradient(0, 0, 256, 0)
+        const list = [...cols, ...cols.slice(0, -1).reverse()]
+        list.forEach((c, i) => gr.addColorStop(i / Math.max(1, list.length - 1), c))
+        g.fillStyle = gr; g.fillRect(0, 0, 256, 4)
+        gradTex = new THREE.CanvasTexture(cv)
+        gradTex.colorSpace = THREE.SRGBColorSpace
+        gradTex.wrapS = THREE.RepeatWrapping
+        disposables.push(gradTex)
+      }
+      // Each kind counts its own: the first energy streak and the first metal
+      // take the lead colour, the next ones the team's next colours.
+      let nTint = 0, nMetal = 0
+      mats.forEach(m => {
+        const isTint = m instanceof THREE.ShaderMaterial && !(m.uniforms.map && m.uniforms.saturation)
+        const k = isTint ? nTint++ : m instanceof THREE.MeshStandardMaterial ? nMetal++ : 0
+        const want = cols?.length ? new THREE.Color(cols[k % cols.length]) : null
+        const ud = m.userData as Record<string, unknown>
+        if (m instanceof THREE.ShaderMaterial) {
+          const u = m.uniforms
+          // Gradient glow (Jukebox): its colours come from the map.
+          if (u.map && u.saturation) {
+            ud.origMap ??= u.map.value
+            u.map.value = gradTex || ud.origMap
+          } else if (u.tint?.value instanceof THREE.Color) {
+            // Energy streaks: the new hue at the authored brightness.
+            ud.origTint ??= (u.tint.value as THREE.Color).clone()
+            const o = ud.origTint as THREE.Color
+            ;(u.tint.value as THREE.Color).copy(want ? want.clone().multiplyScalar(peak(o) / peak(want)) : o)
+          }
+        } else if (m instanceof THREE.MeshStandardMaterial) {
+          // Patterned metal: the new hue at the authored lightness; a glow
+          // (Hexwave) takes it too.
+          ud.origColor ??= m.color.clone()
+          ud.origEmissive ??= m.emissive.clone()
+          const oc = ud.origColor as THREE.Color, oe = ud.origEmissive as THREE.Color
+          if (want) {
+            const l = Math.max(lum(want), 1e-3)
+            m.color.copy(want).multiplyScalar(Math.min(4, Math.max(0.6, lum(oc) / l)))
+            if (peak(oe) > 0.01) m.emissive.copy(want).multiplyScalar(peak(oe) / peak(want))
+          } else { m.color.copy(oc); m.emissive.copy(oe) }
+        }
+      })
+    },
     foilable: frontMat !== undefined && frontMat >= 0 && !!built.get(frontMat)?.foil,
     async setCenterLogo(on, team) {
       const ball = byName('Ball')
