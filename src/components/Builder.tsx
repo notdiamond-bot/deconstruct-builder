@@ -209,7 +209,9 @@ export default function Builder() {
     const s = m.custom
     const keep = (p: Part) => keepRef.current.has(p)
     s.clearVideo()
-    if (!keep('name')) s.setIdleGlassFace('Player')
+    // Idle shows the name glass: the Builder's, or an import's original
+    // (its real name and autograph), which Top Shot's own idle leaves blank.
+    s.setIdleGlassFace('Player')
     const [name, blank, front, board] = await Promise.all([
       playerPanel(c.name, { text: c.sig, font: c.sigfont as SigFont, image: L.sigImage, color: `#${c.sigcol}`, x: Number(c.sigx), y: Number(c.sigy), size: Number(c.sigsize) || 1 }), Promise.resolve(blankPanel()), loadImage(c.front || FRONT).then(im => frontTexture(im, c.backdrop as Backdrop, L.palette, Number(c.bright) || 1)), ledBoard(L.palette, c.side === '1' ? '' : c.cover, c.led as LedStyle, Number(c.coverlit) || 1, s.coverOnMesh, finishMetal(c.numfin, c.numtint, L.lead)),
     ])
