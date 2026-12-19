@@ -478,7 +478,7 @@ export default function Builder() {
             </label>
           </Section>
 
-          <Section title="Custom Logo" step="3B" badge="Experimental" help="Replace the team logo with your own, wherever it shows (center, side logo, numberless designs). An SVG is raised in 3D: multi-colour art becomes a layered relief, and Line Weight and Depth tune it. A PNG prints flat. Stays on your device; not in the share link.">
+          <Section title="Custom Logo" step="3B" closed badge="Experimental" help="Replace the team logo with your own, wherever it shows (center, side logo, numberless designs). An SVG is raised in 3D: multi-colour art becomes a layered relief, and Line Weight and Depth tune it. A PNG prints flat. Stays on your device; not in the share link.">
             <label className="file">Logo File <small>An SVG is raised in 3D and takes the logo finish; a PNG prints flat. Replaces the team logo.</small>
               <input type="file" accept=".svg,image/svg+xml,image/png" onChange={pickLogo} />
               {logo && <span className="thumb"><img src={logo.url} alt="" /><button type="button" onClick={() => { URL.revokeObjectURL(logo.url); setLogo(null) }}>Remove</button></span>}
@@ -496,7 +496,7 @@ export default function Builder() {
             </>}
           </Section>
 
-          <Section title="Signature" step={4} help="An autograph printed on the glass above the name. Type it and pick a style, or draw your own. Ink sets its color.">
+          <Section title="Signature" step={4} closed help="An autograph printed on the glass above the name. Type it and pick a style, or draw your own. Ink sets its color.">
             <label>Type It<input value={cfg.sig} onChange={e => onPlayer('sig', e.target.value)} maxLength={28} placeholder="Type a signature" disabled={!!sigImage} /></label>
             <label>Style
               <div className="seg fonts">
@@ -522,7 +522,7 @@ export default function Builder() {
             </div>
           </Section>
 
-          <Section title="Set Cover" step={5} help="The lettering on the cover face, made to match the jersey number side. Pick how it animates; Text Glow sets how bright the letters are. Hidden while Side Logo is on.">
+          <Section title="Set Cover" step={5} closed help="The lettering on the cover face, made to match the jersey number side. Pick how it animates; Text Glow sets how bright the letters are. Hidden while Side Logo is on.">
             <label>Cover Text<input value={cfg.cover} onChange={e => onCover('cover', e.target.value.toUpperCase())} maxLength={18} disabled={cfg.side === '1'} /></label>
             {cfg.side === '1' && <p className="hint">Hidden while the side logo is on.</p>}
             <label>Animation
