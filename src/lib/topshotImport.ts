@@ -1,7 +1,7 @@
 // "Import a Top Shot moment": a pasted nbatopshot.com link → that moment's
 // own 3D recipe, loaded as the chassis.
 //
-// Edition links (…/search?edition=18537) are looked up in public/data/
+// Edition links (…/edition/18537 or …/search?edition=18537) are looked up in public/data/
 // import.json (Series 7+ editions, the ones Top Shot made 3D models for).
 // Moment links (…/moment/53490241) name one serial; its edition comes from
 // the Flow chain: the MomentMinted event carries setID, playID and the
@@ -19,7 +19,7 @@ export function parseLink(raw: string): ParsedLink {
   const t = raw.trim()
   const moment = t.match(/\/(?:moment|media)\/(\d+)/i)
   if (moment) return { kind: 'moment', id: Number(moment[1]) }
-  const edition = t.match(/[?&]edition=(\d+)/i)
+  const edition = t.match(/(?:[?&]edition=|\/editions?\/)(\d+)/i)
   if (edition) return { kind: 'edition', id: Number(edition[1]) }
   // A bare number is taken as an edition id.
   if (/^\d+$/.test(t)) return { kind: 'edition', id: Number(t) }

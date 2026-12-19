@@ -381,7 +381,7 @@ export default function Builder() {
         {/* ── Left: what the moment is ── */}
         <aside className="builder-panel left" aria-label="Moment settings">
           <div className="builder-scroll">
-          <Section title="Import Moment" help="Paste a link to a Top Shot moment (nbatopshot.com/moment/…) or edition (…/search?edition=…). Its own 3D recipe loads as the chassis and shows as minted: front art, name, set cover, number and team. Edit any setting to customize that part. Works for Series 7 (2024–25) onward, the moments Top Shot made 3D models for.">
+          <Section title="Import Moment" help="Paste a link to a Top Shot moment (nbatopshot.com/moment/…) or edition (nbatopshot.com/edition/…). Its own 3D recipe loads as the chassis and shows as minted: front art, name, set cover, number and team. Edit any setting to customize that part. Works for Series 7 (2024–25) onward, the moments Top Shot made 3D models for.">
             {imported ? <>
               <div className="import-card">
                 <b>{imported.player}</b>
